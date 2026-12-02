@@ -2,7 +2,7 @@
 
 [English](https://github.com/Ryuu-64/dsh-session-tools/blob/main/README.md) | 简体中文
 
-npm 包：[@ryuu-64/dsh-session-tools](https://www.npmjs.com/package/@ryuu-64/dsh-session-tools) · 由 [Ryuu-64](https://github.com/Ryuu-64) 维护。 · [插件页面](https://ryuu-64.github.io/dsh/dsh-session-tools/)
+npm 包：[@ryuu-64/dsh-session-tools](https://www.npmjs.com/package/@ryuu-64/dsh-session-tools) · 由 [Ryuu-64](https://github.com/Ryuu-64) 维护。 · [插件页面](https://www.ryuu64.top/dsh/dsh-session-tools/)
 
 让 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 里的 AI 新建独立会话、给其他会话派任务，并把结果带回当前对话。
 
