@@ -110,8 +110,8 @@ export async function clientRc2(t, { ids, delayed = new Map(), rejected = new Se
   const entry = () => ctx.slots.entriesOfSlot('tool.call.toolview').find(item => item.options.key === 'session_create');
   const click = id => {
     const row = entry();
-    const tree = row.component({ block: { kind: 'tool-result', isError: false, meta: { sessionId: id }, content: [] }, slot: { injected: row.inject() } });
-    React.Children.toArray(tree.props.children).find(child => child?.type === 'button').props.onClick();
+    const tree = row.component({ block: { kind: 'tool-result', isError: false, meta: { sessionId: id }, content: [] } });
+    tree.type({ ...tree.props, useTarget: () => ({}) }).props.summary.props.onClick();
   };
   return { ctx, plugin, controller, mountWorkspace, entry, click, opened, closed, cancelled, layout, panel,
     setLanguage(next) { language = next; } };

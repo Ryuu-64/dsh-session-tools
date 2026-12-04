@@ -12,9 +12,8 @@ for (const title of [`Discuss ${decoy}`, `${decoy} and ${target}`, `line one\n${
   test(`only durable metadata chooses the target: ${JSON.stringify(title)}`, async t => {
     const card = await sessionCard(t);
     const { button, html } = card.render(settled({ sessionId: target, title }));
-    assert.equal(button.props.title, target);
+    assert.equal(button.props['data-session-tools-target'], target);
     assert.equal(button.props.children, title);
-    assert.equal(button.props.disabled, false);
     assert.match(html, /已创建会话/);
     button.props.onClick();
     button.props.onClick();
@@ -33,10 +32,23 @@ test('the title is optional display data, never a requirement for navigation', a
   const card = await sessionCard(t);
   for (const title of [undefined, '', 42]) {
     const { button } = card.render(settled({ sessionId: target, title }));
-    assert.equal(button.props.children, '会话');
+    assert.equal(button.props.children, target);
     button.props.onClick();
   }
   assert.deepEqual(card.opened, [target, target, target]);
+});
+
+test('creation has one titled activity row and reports first-message exceptions without a second receipt', async t => {
+  const card = await sessionCard(t);
+  const { html, button } = card.render(settled({ sessionId: target, title: '报价核对', messageId: 'first', messageStatus: 'turnCompleted' }));
+  assert.match(html, /已创建会话/);
+  assert.doesNotMatch(html, /已向会话发送消息/);
+  assert.equal((html.match(/<button\b/g) ?? []).length, 1);
+  assert.equal(button.props.children, '报价核对');
+  const timeout = card.render(settled({ sessionId: target, title: '报价核对', messageStatus: 'delivered', waitStatus: 'timedOut' }));
+  assert.match(timeout.html, /已创建会话（等待超时）/);
+  const queued = card.render(settled({ sessionId: target, title: '报价核对', messageStatus: 'queued' }));
+  assert.match(queued.html, /首条消息 · 已排队/);
 });
 
 test('even a legacy receipt containing only one ID is text, not proof of identity', async t => {

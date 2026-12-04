@@ -24,26 +24,25 @@ test('send and wait rows name the actual target and keep navigation separate fro
     ],
   });
   const sending = render('session_send', { argsRaw: JSON.stringify({ sessionId: a }) });
-  assert.equal(sending.title, '正在发送消息');
+  assert.equal(sending.heading, '正在发送消息');
   assert.equal(sending.running, true);
-  assert.equal(sending.collapsedContent.props.children[1].props.children, '报价审核');
+  assert.equal(sending.summary.props.children, '报价审核');
   const sendError = render('session_send', {
     kind: 'tool-result', isError: true, call: { argsRaw: JSON.stringify({ sessionId: b }) },
     content: [{ type: 'text', text: '目标会话已关闭接收。' }],
   });
-  assert.equal(sendError.title, '发送消息时出错');
-  assert.equal(sendError.expandable, true);
-  assert.equal(sendError.children.props.children, '目标会话已关闭接收。');
-  assert.equal(sendError.collapsedContent.props.children[1].props.children, '发布检查');
+  assert.equal(sendError.heading, '发送消息时出错');
+  assert.equal(sendError.detail, '目标会话已关闭接收。');
+  assert.equal(sendError.summary.props.children, '发布检查');
 
   for (const [key, id, state, status, title] of [
     ['session_send', a, 'delivered', '已发送消息', '报价审核'],
     ['session_wait', b, 'turnCompleted', '会话已处理消息', '发布检查'],
   ]) {
     const header = render(key, { ...receipt(id, state), call: { argsRaw: '{"sessionId":"other"}' } });
-    assert.equal(header.title, status);
-    assert.equal(header.expandable, false);
-    const button = header.collapsedContent.props.children[1];
+    assert.equal(header.heading, status);
+    assert.equal(header.detail, undefined);
+    const button = header.summary;
     assert.equal(button.type, 'button');
     assert.equal(button.props.children, title);
     assert.equal(button.props['aria-label'], `打开会话「${title}」`);
@@ -52,18 +51,41 @@ test('send and wait rows name the actual target and keep navigation separate fro
     assert.equal(h.ctx.sessions.retainInfo(id).getSnapshot().retainedBy.mainView, 1);
   }
   assert.equal(h.ctx.sessions.retainInfo(a).getSnapshot().referenceCount, 0);
-  assert.equal(render('session_send', receipt(a, 'queued')).title, '已排队');
-  assert.equal(render('session_wait', receipt(a, 'failed')).title, '目标会话处理失败');
-  assert.equal(render('session_wait', receipt(undefined, 'turnCompleted')).collapsedContent, undefined);
-  assert.match(render('session_wait', receipt(b, 'delivered', { waitStatus: 'timedOut' })).children.props.children, /等待超时/);
-  const archived = render('session_send', receipt(a, 'delivered'), true).collapsedContent.props.children[1];
+  assert.equal(render('session_send', receipt(a, 'queued')).heading, '已排队');
+  assert.equal(render('session_wait', receipt(a, 'failed')).heading, '目标会话处理失败');
+  assert.equal(render('session_wait', receipt(undefined, 'turnCompleted')).summary, undefined);
+  assert.match(render('session_wait', receipt(b, 'delivered', { waitStatus: 'timedOut' })).detail, /等待超时/);
+  const archived = render('session_send', receipt(a, 'delivered'), true).summary;
   assert.equal(archived.type, 'span');
   assert.equal(archived.props.children, '报价审核（已归档）');
-  const unavailable = render('session_send', receipt('removed', 'delivered')).collapsedContent.props.children[1];
+  const unavailable = render('session_send', receipt('removed', 'delivered')).summary;
   assert.equal(unavailable.type, 'span');
   assert.equal(unavailable.props.children, 'removed');
   h.setLanguage('en');
-  assert.equal(render('session_wait', receipt(b, 'turnCompleted')).title, 'Session processed the message');
+  assert.equal(render('session_wait', receipt(b, 'turnCompleted')).heading, 'Session processed the message');
+});
+
+test('goals name their target and searches show the returned count while retaining details', async t => {
+  const h = await clientRc2(t, { ids: [a] });
+  await h.mountWorkspace();
+  const row = key => h.ctx.slots.entriesOfSlot('tool.call.toolview').find(entry => entry.options.key === key).component;
+  const content = [{ type: 'text', text: 'stored tool output' }];
+  const useDisclosure = () => ({ expanded: false });
+  const saved = row('session_goal')({ block: { kind: 'tool-result', meta: { sessionId: a, action: 'pause' }, content }, useDisclosure });
+  const header = saved.type({ ...saved.props, useTarget: () => ({ session: { title: '报价核对' } }) }).props;
+  assert.equal(header.heading, '暂停持续目标');
+  assert.equal(header.summary.props.children, '报价核对');
+  assert.equal(header.detail, 'stored tool output');
+  header.summary.props.onClick();
+  await tick();
+  assert.equal(h.ctx.sessions.retainInfo(a).getSnapshot().retainedBy.mainView, 1);
+
+  const oldGoal = row('session_goal')({ block: { kind: 'tool-result', call: { argsRaw: JSON.stringify({ sessionId: a, action: 'get' }) }, content }, useDisclosure });
+  assert.equal(oldGoal.type({ ...oldGoal.props, useTarget: () => ({}) }).props.heading, '查看持续目标');
+  const list = row('list_sessions')({ block: { kind: 'tool-result', meta: { count: 0 }, content }, useDisclosure }).props;
+  assert.equal(list.heading, '查找会话');
+  assert.equal(list.summary.props.children, '0 条结果');
+  assert.equal(list.detail, 'stored tool output');
 });
 
 test('the retired communication lookup has no dedicated tool card', async t => {

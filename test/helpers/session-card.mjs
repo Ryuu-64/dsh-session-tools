@@ -5,7 +5,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots';
 
-/** Real bundle registration, SlotCore and React; only navigation is injected. */
+/** Real bundle registration, SlotCore and React with a scripted catalog and row primitive. */
 export async function sessionCard(t, { path = new URL('../../lib/client.js', import.meta.url), open } = {}) {
   let client;
   const errors = [];
@@ -16,7 +16,11 @@ export async function sessionCard(t, { path = new URL('../../lib/client.js', imp
       assert.equal(definition.id, '@ryuu-64/dsh-session-tools');
       client = definition.factory(name => {
         if (name === 'react') return React;
-        if (name === '@deepseek-ai/dsh-client-ui-primitives') return {};
+        if (name === '@deepseek-ai/dsh-client-ui-primitives') return {
+          DisclosureRow: ({ title, collapsedContent, open: expanded, children }) =>
+            React.createElement('div', null, title, collapsedContent, expanded && children),
+          IconNewChatOutlineRegular: () => null,
+        };
         assert.fail(`unexpected browser dependency: ${name}`);
       });
     } } },
@@ -28,21 +32,23 @@ export async function sessionCard(t, { path = new URL('../../lib/client.js', imp
     slots: {
       inject(name, register) {
         if (!slots.spec(name)) return;
-        t.after(register());
+        const result = register();
+        if (typeof result === 'function') t.after(result);
+        else for (const dispose of result) t.after(dispose);
       },
       register: (options, component) => slots.register(options, component),
     },
     sessions: { open: open ?? (id => opened.push(id)) },
   });
-  const [entry] = slots.entriesOfSlot('tool.call.toolview');
-  assert.equal(entry.options.key, 'session_create');
+  const entry = slots.entriesOfSlot('tool.call.toolview').find(row => row.options.key === 'session_create');
+  assert.ok(entry);
   return {
     opened, errors,
     render(block, extra = {}) {
-      const props = { block, slot: { injected: entry.inject() }, ...extra };
-      const tree = entry.component(props);
-      const button = React.Children.toArray(tree.props.children).find(child => child?.type === 'button');
-      return { button, html: renderToStaticMarkup(React.createElement(entry.component, props)) };
+      const tree = entry.component({ block, useDisclosure: () => ({ expanded: true }), ...extra });
+      const row = tree.type({ ...tree.props, useTarget: () => ({}) });
+      const button = row.props.summary?.type === 'button' ? row.props.summary : undefined;
+      return { button, html: renderToStaticMarkup(row) };
     },
   };
 }
