@@ -1,7 +1,7 @@
 {
   "name": "@ryuu-64/dsh-session-tools",
   "version": "0.10.1",
-  "description": "Delegate tasks across DeepSeek Harness conversations, create sessions, send follow-ups, and bring replies back to the original chat.",
+  "description": "Create sessions in DeepSeek Harness, delegate tasks across sessions, send follow-ups, and bring replies back to the original session.",
   "type": "module",
   "license": "MIT",
   "scripts": {

@@ -10,19 +10,28 @@ async function mountRemote(t, connection) {
   ctx.provide('typert', { register() {} });
   let record = { send: true, receive: true, revision: 0 };
   const writes = [];
-  const plugin = ctx.plugin(CommunicationRemote, {
+  const reads = [];
+  const permissions = {
     async get() { return record; },
     async set(id, settings, revision, expectedDefaults) {
       writes.push({ id, settings, revision, expectedDefaults });
       record = { ...settings, revision: revision + 1 };
       return { status: 'saved', current: record };
     },
+  };
+  const plugin = ctx.plugin(CommunicationRemote, {
+    permissions,
+    async readCreationReceipts(request, signal) {
+      signal.throwIfAborted();
+      reads.push(request);
+      return { rows: [] };
+    },
   });
   await plugin.await();
   // As in Typert Gateway, resolve the service from a call-specific receiver context.
   const remote = (peer, signal = new AbortController().signal) =>
     ctx.extend({ invocation: { peer, signal } }).get('sessionCommunication');
-  return { ctx, remote, writes };
+  return { ctx, remote, writes, reads };
 }
 
 const request = { sessionId: 'synthetic', send: false, receive: true, expectedRevision: 0,
@@ -58,4 +67,17 @@ test('an aborted owner call cannot write communication permissions', async t => 
   const owner = { principal: { kind: 'owner' } };
   await assert.rejects(remote(owner, AbortSignal.abort()).set(request), { name: 'AbortError' });
   assert.deepEqual(writes, []);
+});
+
+test('only the host owner can read creation receipts, scoped by source and requested sessions', async t => {
+  const { remote, reads } = await mountRemote(t, {});
+  const owner = { principal: { kind: 'owner' } };
+  const viewer = { principal: { kind: 'share-viewer' } };
+  const request = { sessionId: 'source', targetIds: ['created'] };
+  await assert.rejects(remote(viewer).creationReceipts(request), denied);
+  await assert.rejects(remote(owner, AbortSignal.abort()).creationReceipts(request), { name: 'AbortError' });
+  await assert.rejects(remote(owner).creationReceipts({ ...request, targetId: 'arbitrary' }));
+  await assert.rejects(remote(owner).creationReceipts({ ...request, targetIds: Array(9).fill('created') }));
+  assert.deepEqual(await remote(owner).creationReceipts(request), { rows: [] });
+  assert.deepEqual(reads, [request]);
 });

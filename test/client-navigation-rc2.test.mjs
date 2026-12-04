@@ -10,13 +10,18 @@ test('message cards show the reply above details and retain saved receipts', asy
   const row = h.ctx.slots.entriesOfSlot('tool.call.toolview').find(entry => entry.options.key === 'session_send');
   const reply = '这是文字结果。';
   const receipt = `Receipt: sessionId=${a}, messageId=receipt-a, delivery=queue`;
-  const status = '已发送消息';
+  const status = '已向会话发送消息';
   const render = (messageStatus, texts) => row.component({ block: {
     kind: 'tool-result', isError: false,
     meta: { sessionId: a, messageId: 'receipt-a', messageStatus },
     content: texts.map(text => ({ type: 'text', text })),
   } }).props.children;
   const currentReceipt = `${receipt}, messageStatus=turnCompleted`;
+  assert.equal(row.component({ block: { kind: 'tool-call' } }).props.children, '正在向会话发送消息');
+  const sendError = row.component({ block: {
+    kind: 'tool-result', isError: true, content: [{ type: 'text', text: '目标会话已关闭接收。' }],
+  } }).props.children;
+  assert.deepEqual(sendError.map(child => child.props.children), ['发送消息时出错', '目标会话已关闭接收。']);
   const current = render('turnCompleted', [`${status}\n${currentReceipt}`, reply]);
   assert.equal(current.find(child => child?.type === 'strong').props.children, status);
   assert.equal(current.find(child => child?.type === 'div').props.children, reply);
@@ -27,33 +32,27 @@ test('message cards show the reply above details and retain saved receipts', asy
   assert.equal(pending.find(child => child?.type === 'strong').props.children, '已排队');
   assert.equal(pending.some(child => child?.type === 'div'), false);
 
-  for (const savedStatus of ['对方已处理这条消息', '目标本轮结束（不等于任务成功）']) {
+  for (const savedStatus of ['已发送消息', 'Message sent', '对方已处理这条消息', '目标本轮结束（不等于任务成功）']) {
     const children = render('turnCompleted', [`${savedStatus}\n${receipt}\n${reply}`]);
     assert.equal(children.find(child => child?.type === 'strong').props.children, status);
     const [summary, body] = children.find(child => child?.type === 'details').props.children;
     assert.equal(summary.props.children, '消息详情');
     assert.equal(body.props.children, `${receipt}\n${reply}`);
   }
+  const failed = render('failed', [`失败\n${receipt}, messageStatus=failed`]);
+  assert.equal(failed.find(child => child?.type === 'strong').props.children, '目标会话处理失败');
+  assert.equal(failed.find(child => child?.type === 'details').props.children[1].props.children, `${receipt}, messageStatus=failed`);
   h.setLanguage('en');
   const english = render('turnCompleted', [`${status}\n${currentReceipt}`, reply]);
-  assert.equal(english.find(child => child?.type === 'strong').props.children, 'Message sent');
+  assert.equal(english.find(child => child?.type === 'strong').props.children, 'Sent message to session');
   const [englishSummary, englishBody] = english.find(child => child?.type === 'details').props.children;
   assert.equal(englishSummary.props.children, 'Message details');
   assert.equal(englishBody.props.children, currentReceipt);
 });
 
-test('the communication status card translates durable switch status without changing the raw output', async t => {
+test('the retired communication lookup has no dedicated tool card', async t => {
   const h = await clientRc2(t, { ids: [a] });
-  const row = h.ctx.slots.entriesOfSlot('tool.call.toolview').find(entry => entry.options.key === 'session_communication_status');
-  const block = {
-    kind: 'tool-result', isError: false,
-    meta: { communicationReason: 'target_receive_disabled' },
-    content: [{ type: 'text', text: 'Saved tool output' }],
-  };
-  assert.equal(row.component({ block }).props.children[0].props.children, '目标会话已关闭接收');
-  h.setLanguage('en');
-  assert.equal(row.component({ block }).props.children[0].props.children, 'Receiving is off for the target session');
-  assert.equal(row.component({ block: { ...block, meta: undefined } }).props.children, 'Saved tool output');
+  assert.ok(!h.ctx.slots.entriesOfSlot('tool.call.toolview').some(entry => entry.options.key === 'session_communication_status'));
 });
 
 test('published client bundles own delayed navigation, repeat selection, replacement and unload', async t => {

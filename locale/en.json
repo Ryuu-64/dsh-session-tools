@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Session Tools",
-    "description": "Delegate tasks across DeepSeek Harness conversations, create sessions, send follow-ups, and bring replies back to the original chat.",
+    "description": "Create sessions in DeepSeek Harness, delegate tasks across sessions, send follow-ups, and bring replies back to the original session.",
     "detail": "README.md"
   }
 }

@@ -180,7 +180,7 @@ test('real ToolRuntime persists send receipt identity and delivery mode in JSONL
     const { sessionId, messageId, delivery } = result.data.meta;
     assert.equal(sessionId, 'target'); assert.ok(messageId);
     const [receiptBlock, replyBlock] = result.data.message.content;
-    assert.match(receiptBlock.text, /^已发送消息\n/);
+    assert.match(receiptBlock.text, /^已向会话发送消息\n/);
     assert.match(receiptBlock.text, new RegExp(`messageId=${messageId}, delivery=${delivery}, messageStatus=turnCompleted`));
     assert.deepEqual(replyBlock, { type: 'text', text: `answer ${delivery}` });
     assert.equal((await wait(h, result.data.meta)).output, `answer ${delivery}`);

@@ -15,12 +15,16 @@ test('live defaults govern inherited communication and preserve explicit session
 
   const entry = h.loader.resolve(h.pluginId);
   const fiber = entry.fiber;
-  const statusTool = h.ctx.tools.get('session_communication_status');
+  const listTool = h.ctx.tools.get('list_sessions');
+  assert.equal(h.ctx.tools.get('session_communication_status'), undefined);
   const permissions = communicationPermissions(h.ctx, () => ({
     send: entry.options.config?.defaultSend ?? true,
     receive: entry.options.config?.defaultReceive ?? true,
   }));
-  const statusOf = async sessionId => (await statusTool.execute({ sessionId }, caller.exec)).communication.reason;
+  const statusOf = async sessionId => {
+    const { sessions } = await listTool.execute({}, caller.exec);
+    return sessions.find(row => row.sessionId === sessionId).communication.reason;
+  };
   const before = await permissions.get('inherited');
   assert.deepEqual(before, { send: true, receive: true, revision: 0 });
   assert.equal(await statusOf('inherited'), 'switches_allow');
@@ -29,11 +33,9 @@ test('live defaults govern inherited communication and preserve explicit session
   await h.loader.update(h.pluginId, { config: { defaultReceive: false } });
   await h.loader.await();
   assert.equal(entry.fiber, fiber, 'only volatile settings changed');
-  assert.equal(h.ctx.tools.get('session_communication_status'), statusTool);
+  assert.equal(h.ctx.tools.get('list_sessions'), listTool);
   assert.equal(await statusOf('inherited'), 'target_receive_disabled');
   assert.equal(await statusOf('overridden'), 'switches_allow');
-  const listed = await h.ctx.tools.get('list_sessions').execute({}, caller.exec);
-  assert.equal(listed.sessions.find(row => row.sessionId === 'inherited').communication.reason, 'target_receive_disabled');
   await assert.rejects(h.ctx.tools.get('session_create').execute({
     prompt: 'This must not create a new conversation',
   }, caller.exec), { name: 'CommunicationDenied' });
