@@ -88,6 +88,40 @@ test('goals name their target and searches show the returned count while retaini
   assert.equal(list.detail, 'stored tool output');
 });
 
+test('one send-and-wait renders its saved heading and steps, while separate calls retain their own rows', async t => {
+  const h = await clientRc2(t, { ids: [a] });
+  await h.mountWorkspace();
+  const render = (key, block) => {
+    const entry = h.ctx.slots.entriesOfSlot('tool.call.toolview').find(item => item.options.key === key);
+    const element = entry.component({ block, useDisclosure: () => ({ expanded: false }) });
+    return element.type({ ...element.props, useTarget: () => ({ session: { title: 'Windows 核验' } }) }).props;
+  };
+  const stepText = detail => detail.props.children.map(step => step.props.children[1].props.children[0]);
+  const meta = { sessionId: a, messageId: 'same-message', messageStatus: 'turnCompleted' };
+  const pending = render('session_send', { argsRaw: JSON.stringify({ sessionId: a, wait: true, summary: '  排查首次启动卡顿 ' }) });
+  assert.equal(pending.heading, '排查首次启动卡顿');
+  assert.equal(pending.summary.props.children, 'Windows 核验');
+  assert.deepEqual(Array.from(stepText(pending.detail)), ['发送消息', '发送后等待目标会话处理']);
+
+  const combined = render('session_send', { kind: 'tool-result', meta: { ...meta, waited: true, summary: '排查首次启动卡顿' },
+    call: { argsRaw: '{"summary":"ignored"}' } });
+  assert.equal(combined.heading, '排查首次启动卡顿');
+  assert.deepEqual(Array.from(stepText(combined.detail)), ['已发送消息', '会话已处理消息']);
+  combined.summary.props.onClick();
+  await tick();
+  assert.equal(h.ctx.sessions.retainInfo(a).getSnapshot().retainedBy.mainView, 1);
+
+  const timeout = render('session_send', { kind: 'tool-result', meta: { ...meta, messageStatus: 'queued', waitStatus: 'timedOut' } });
+  assert.equal(timeout.heading, '发送并等待');
+  assert.deepEqual(Array.from(stepText(timeout.detail)), ['已排队', '等待超时']);
+  const send = render('session_send', { kind: 'tool-result', meta: { ...meta, messageStatus: 'delivered' } });
+  const wait = render('session_wait', { kind: 'tool-result', meta: { ...meta, waitStatus: 'completed' } });
+  assert.equal(send.heading, '已发送消息');
+  assert.equal(wait.heading, '会话已处理消息');
+  assert.equal(send.detail, undefined);
+  assert.equal(wait.detail, undefined);
+});
+
 test('the retired communication lookup has no dedicated tool card', async t => {
   const h = await clientRc2(t, { ids: [a] });
   assert.ok(!h.ctx.slots.entriesOfSlot('tool.call.toolview').some(entry => entry.options.key === 'session_communication_status'));

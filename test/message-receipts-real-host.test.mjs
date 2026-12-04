@@ -166,7 +166,8 @@ test('real ToolRuntime persists send receipt identity and delivery mode in JSONL
   const caller = await h.create('caller');
   const modes = ['steer', 'queue'];
   for (const delivery of modes) {
-    h.model.tool('session_send', { sessionId: 'target', message: 'A', wait: true, delivery });
+    h.model.tool('session_send', { sessionId: 'target', message: 'A', wait: true, delivery,
+      ...(delivery === 'steer' && { summary: '  排查首次启动\n\t卡顿  ' }) });
     h.model.text(`answer ${delivery}`); h.model.text('caller done');
     caller.agent.followup(user(`exercise ${delivery} send`));
     await caller.agent.whenIdle(); await target.agent.whenIdle();
@@ -180,6 +181,8 @@ test('real ToolRuntime persists send receipt identity and delivery mode in JSONL
     assert.notEqual(toolResult(result).isError, true);
     const { sessionId, messageId, delivery } = result.data.meta;
     assert.equal(sessionId, 'target'); assert.ok(messageId);
+    assert.equal(result.data.meta.waited, true);
+    assert.equal(result.data.meta.summary, delivery === 'steer' ? '排查首次启动 卡顿' : undefined);
     assert.deepEqual(received.events.find(event => event.type === 'user/message' && event.data.id === messageId)?.data.source,
       { kind: 'tool-session', form: 'relay', sourceSessionId: 'caller', tool: 'session_send' });
     const [receiptBlock, replyBlock] = result.data.message.content;
