@@ -23,7 +23,7 @@ test('the recipient lists queued and admitted senders, ordered by latest message
     ] };
   }, () => assert.fail('new relays need only the recipient log'));
   assert.deepEqual(await read({ sessionId: 'recipient' }, signal), {
-    senders: ['sender-a', 'sender-b'], unresolved: false,
+    senders: ['sender-a', 'sender-b', 'creator'], unresolved: false,
   });
 });
 
@@ -39,7 +39,7 @@ function toolPair(seq, name, sessionId, messageId, extra = {}) {
 test('old messages require the exact recipient and message receipt, excluding inherited and failed results', async () => {
   const logs = {
     recipient: { events: [
-      userEvent(0, relay('created', 'creator')),
+      userEvent(0, relay('created')),
       userEvent(1, relay('matched', 'sender')),
       ...['missing', 'inherited', 'failed', 'waited'].map((id, index) => userEvent(index + 2, relay(id))),
     ] },
@@ -55,7 +55,7 @@ test('old messages require the exact recipient and message receipt, excluding in
   const reads = [];
   const read = createMessageSourcesReader(async id => { reads.push(id); return logs[id]; }, async () =>
     Object.keys(logs).map(id => ({ header: { id, ...(id === 'recipient' ? { parentSession: 'creator' } : {}) } })));
-  const result = { senders: ['sender'], unresolved: true };
+  const result = { senders: ['sender', 'creator'], unresolved: true };
   assert.deepEqual(await read({ sessionId: 'recipient' }, signal), result);
   assert.deepEqual(await read({ sessionId: 'recipient' }, signal), result);
   assert.deepEqual(reads, ['recipient', 'creator', 'sender', 'fork', 'recipient']);
