@@ -23,9 +23,11 @@ function resolveBrowserBundle(name) {
 }
 export function bundles(document) {
   const storage = new Map();
+  const unrendered = () => null;
   const modules = new Map(Object.entries({
     '@deepseek-ai/cordis': cordis, '@deepseek-ai/dsh-client-store': store,
-    '@deepseek-ai/dsh-client-ui-slots': slots, '@deepseek-ai/dsh-client-ui-primitives': {},
+    '@deepseek-ai/dsh-client-ui-slots': slots,
+    '@deepseek-ai/dsh-client-ui-primitives': { DisclosureRow: unrendered, IconSendOutlineRegular: unrendered, IconClockOutlineRegular: unrendered },
     react: React, 'react-dom': ReactDOM, 'react-dom/client': ReactDOMClient, 'react/jsx-runtime': jsx,
   }));
   const globals = { console, Error, AbortController, AbortSignal, setTimeout, clearTimeout, queueMicrotask,
