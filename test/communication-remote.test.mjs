@@ -26,6 +26,11 @@ async function mountRemote(t, connection) {
       reads.push(request);
       return { rows: [] };
     },
+    async readLegacyRelaySources(request, signal) {
+      signal.throwIfAborted();
+      reads.push(request);
+      return { rows: [{ seq: 5, senderSessionId: 'sender' }] };
+    },
   });
   await plugin.await();
   // As in Typert Gateway, resolve the service from a call-specific receiver context.
@@ -79,5 +84,15 @@ test('only the host owner can read creation receipts, scoped by source and reque
   await assert.rejects(remote(owner).creationReceipts({ ...request, targetId: 'arbitrary' }));
   await assert.rejects(remote(owner).creationReceipts({ ...request, targetIds: Array(9).fill('created') }));
   assert.deepEqual(await remote(owner).creationReceipts(request), { rows: [] });
+  assert.deepEqual(reads, [request]);
+});
+
+test('legacy sender lookup is limited to the host owner', async t => {
+  const { remote, reads } = await mountRemote(t, {});
+  const owner = { principal: { kind: 'owner' } };
+  const request = { sessionId: 'receiving-session' };
+  await assert.rejects(remote({ principal: { kind: 'share-viewer' } }).legacyRelaySources(request), denied);
+  await assert.rejects(remote(owner, AbortSignal.abort()).legacyRelaySources(request), { name: 'AbortError' });
+  assert.deepEqual(await remote(owner).legacyRelaySources(request), { rows: [{ seq: 5, senderSessionId: 'sender' }] });
   assert.deepEqual(reads, [request]);
 });

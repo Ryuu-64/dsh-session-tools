@@ -173,12 +173,15 @@ test('real ToolRuntime persists send receipt identity and delivery mode in JSONL
   }
   await h.ctx.sessionPersistence.flush();
   const stored = await h.read('caller');
+  const received = await h.read('target');
   const results = stored.events.filter(e => e.type === 'tool/result');
   assert.deepEqual(results.map(result => result.data.meta?.delivery), modes);
   for (const result of results) {
     assert.notEqual(toolResult(result).isError, true);
     const { sessionId, messageId, delivery } = result.data.meta;
     assert.equal(sessionId, 'target'); assert.ok(messageId);
+    assert.deepEqual(received.events.find(event => event.type === 'user/message' && event.data.id === messageId)?.data.source,
+      { kind: 'tool-session', form: 'relay', sourceSessionId: 'caller' });
     const [receiptBlock, replyBlock] = result.data.message.content;
     assert.match(receiptBlock.text, /^已向会话发送消息\n/);
     assert.match(receiptBlock.text, new RegExp(`messageId=${messageId}, delivery=${delivery}, messageStatus=turnCompleted`));
@@ -213,7 +216,9 @@ test('real creation returns the first-message receipt, and later turns cannot re
   const created = await h.ctx.tools.get('session_create').execute({ prompt: 'first task', wait: true, timeoutMs: 1000 }, caller.exec);
   assert.equal(created.messageStatus, 'turnCompleted'); assert.equal(created.output, 'first result'); assert.ok(created.messageId);
   const target = h.ctx.agents.get(created.sessionId);
-  assert.equal(target.session.snapshotEvents().find(e => e.type === 'user/message').data.id, created.messageId);
+  const incoming = target.session.snapshotEvents().find(e => e.type === 'user/message').data;
+  assert.equal(incoming.id, created.messageId);
+  assert.deepEqual(incoming.source, { kind: 'tool-session', form: 'relay', sourceSessionId: 'caller' });
   h.model.text('later result'); target.followup(user('later task')); await target.whenIdle();
   assert.equal((await wait(h, created)).output, 'first result');
 });
