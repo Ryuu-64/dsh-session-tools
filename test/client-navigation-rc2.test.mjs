@@ -5,49 +5,44 @@ const a = 'session-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const b = 'session-bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-test('message cards show the reply above details and retain saved receipts', async t => {
-  const h = await clientRc2(t, { ids: [a] });
-  const row = h.ctx.slots.entriesOfSlot('tool.call.toolview').find(entry => entry.options.key === 'session_send');
-  const reply = '这是文字结果。';
-  const receipt = `Receipt: sessionId=${a}, messageId=receipt-a, delivery=queue`;
-  const status = '已向会话发送消息';
-  const render = (messageStatus, texts) => row.component({ block: {
-    kind: 'tool-result', isError: false,
-    meta: { sessionId: a, messageId: 'receipt-a', messageStatus },
-    content: texts.map(text => ({ type: 'text', text })),
-  } }).props.children;
-  const currentReceipt = `${receipt}, messageStatus=turnCompleted`;
-  assert.equal(row.component({ block: { kind: 'tool-call' } }).props.children, '正在向会话发送消息');
-  const sendError = row.component({ block: {
+test('send and wait cards open the target from the status and omit receipt text and replies', async t => {
+  const h = await clientRc2(t, { ids: [a, b] });
+  await h.mountWorkspace();
+  const row = key => h.ctx.slots.entriesOfSlot('tool.call.toolview').find(entry => entry.options.key === key);
+  const render = (key, block) => {
+    const entry = row(key);
+    return entry.component({ block, slot: { injected: entry.inject() } }).props.children;
+  };
+  const receipt = (sessionId, messageStatus, extra = {}) => ({
+    kind: 'tool-result', isError: false, meta: { sessionId, messageId: 'receipt-a', messageStatus, ...extra },
+    content: [
+      { type: 'text', text: `已发送消息\nReceipt: sessionId=${sessionId}, messageId=receipt-a` },
+      { type: 'text', text: '这是文字结果。' },
+    ],
+  });
+  assert.equal(render('session_send', { kind: 'tool-call' }), '正在向会话发送消息');
+  const sendError = render('session_send', {
     kind: 'tool-result', isError: true, content: [{ type: 'text', text: '目标会话已关闭接收。' }],
-  } }).props.children;
+  });
   assert.deepEqual(sendError.map(child => child.props.children), ['发送消息时出错', '目标会话已关闭接收。']);
-  const current = render('turnCompleted', [`${status}\n${currentReceipt}`, reply]);
-  assert.equal(current.find(child => child?.type === 'strong').props.children, status);
-  assert.equal(current.find(child => child?.type === 'div').props.children, reply);
-  const [summary, body] = current.find(child => child?.type === 'details').props.children;
-  assert.equal(summary.props.children, '消息详情');
-  assert.equal(body.props.children, currentReceipt);
-  const pending = render('queued', [`已排队\n${receipt}, messageStatus=queued`]);
-  assert.equal(pending.find(child => child?.type === 'strong').props.children, '已排队');
-  assert.equal(pending.some(child => child?.type === 'div'), false);
 
-  for (const savedStatus of ['已发送消息', 'Message sent', '对方已处理这条消息', '目标本轮结束（不等于任务成功）']) {
-    const children = render('turnCompleted', [`${savedStatus}\n${receipt}\n${reply}`]);
-    assert.equal(children.find(child => child?.type === 'strong').props.children, status);
-    const [summary, body] = children.find(child => child?.type === 'details').props.children;
-    assert.equal(summary.props.children, '消息详情');
-    assert.equal(body.props.children, `${receipt}\n${reply}`);
+  for (const [key, id, state] of [['session_send', a, 'delivered'], ['session_wait', b, 'turnCompleted']]) {
+    const content = render(key, receipt(id, state)).filter(Boolean);
+    assert.equal(content.length, 1);
+    const [button] = content;
+    assert.equal(button.type, 'button');
+    assert.equal(button.props.children, '已向会话发送消息');
+    button.props.onClick();
+    await tick();
+    assert.equal(h.ctx.sessions.retainInfo(id).getSnapshot().retainedBy.mainView, 1);
   }
-  const failed = render('failed', [`失败\n${receipt}, messageStatus=failed`]);
-  assert.equal(failed.find(child => child?.type === 'strong').props.children, '目标会话处理失败');
-  assert.equal(failed.find(child => child?.type === 'details').props.children[1].props.children, `${receipt}, messageStatus=failed`);
+  assert.equal(h.ctx.sessions.retainInfo(a).getSnapshot().referenceCount, 0);
+  assert.equal(render('session_send', receipt(a, 'queued'))[0].props.children, '已排队');
+  assert.equal(render('session_wait', receipt(a, 'failed'))[0].props.children, '目标会话处理失败');
+  assert.equal(render('session_wait', receipt(undefined, 'turnCompleted'))[0].type, 'strong');
+  assert.match(render('session_wait', receipt(b, 'delivered', { waitStatus: 'timedOut' }))[1].props.children, /等待超时/);
   h.setLanguage('en');
-  const english = render('turnCompleted', [`${status}\n${currentReceipt}`, reply]);
-  assert.equal(english.find(child => child?.type === 'strong').props.children, 'Sent message to session');
-  const [englishSummary, englishBody] = english.find(child => child?.type === 'details').props.children;
-  assert.equal(englishSummary.props.children, 'Message details');
-  assert.equal(englishBody.props.children, currentReceipt);
+  assert.equal(render('session_wait', receipt(b, 'turnCompleted'))[0].props.children, 'Sent message to session');
 });
 
 test('the retired communication lookup has no dedicated tool card', async t => {
