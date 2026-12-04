@@ -15,6 +15,7 @@ for (const title of [`Discuss ${decoy}`, `${decoy} and ${target}`, `line one\n${
     assert.equal(button.props['data-session-tools-target'], target);
     assert.equal(button.props.children, title);
     assert.match(html, /已创建会话/);
+    assert.match(html, new RegExp(`<label[^>]*><code[^>]*>${target}</code><button[^>]*aria-label="复制会话 ID"`));
     button.props.onClick();
     button.props.onClick();
     assert.deepEqual(card.opened, [target, target], 'repeated clicks keep the same identity');
@@ -43,7 +44,7 @@ test('creation has one titled activity row and reports first-message exceptions 
   const { html, button } = card.render(settled({ sessionId: target, title: '报价核对', messageId: 'first', messageStatus: 'turnCompleted' }));
   assert.match(html, /已创建会话/);
   assert.doesNotMatch(html, /已向会话发送消息/);
-  assert.equal((html.match(/<button\b/g) ?? []).length, 1);
+  assert.equal((html.match(/<button\b/g) ?? []).length, 2);
   assert.equal(button.props.children, '报价核对');
   const timeout = card.render(settled({ sessionId: target, title: '报价核对', messageStatus: 'delivered', waitStatus: 'timedOut' }));
   assert.match(timeout.html, /已创建会话（等待超时）/);
@@ -74,6 +75,7 @@ for (const [name, meta] of [
     assert.equal(button, undefined, 'never scan text, output or ephemeral value for a target');
     assert.ok(html.includes(text));
     assert.doesNotMatch(html, /已创建会话/);
+    assert.doesNotMatch(html, /复制会话 ID/);
     assert.deepEqual(card.opened, []);
   });
 }
