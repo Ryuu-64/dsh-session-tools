@@ -23,7 +23,7 @@ const cases = [
   { label: 'long word byte limit', prompt: 'x'.repeat(100), expected: 'x'.repeat(40) },
   { label: 'Chinese byte limit', prompt: '请帮我检查这个项目的自动命名逻辑是否正常运行', expected: '请帮我检查这个项目的自动命' },
   { label: 'whole Unicode code points', prompt: 'x'.repeat(37) + '😀tail', expected: 'x'.repeat(37) },
-  { label: 'prompt control and whitespace normalization', prompt: '\u001b[31m第一行\u001b[0m\n  第二行\t第三行\u202e', expected: '第一行 第二行 第三行' },
+  { label: 'prompt control and whitespace normalization', prompt: '\n  \u001b[31m第一行\u001b[0m\n  第二行\t第三行\u202e  \n', expected: '第一行 第二行 第三行' },
   { label: 'explicit title host normalization', title: '\u001b[32mChosen\u001b[0m\n\t title\u202e', prompt: 'Other task', expected: 'Chosen title' },
   { label: 'explicit title uses accepted-title rather than fallback limit', title: 'x'.repeat(100), prompt: 'Other task', expected: 'x'.repeat(80) },
 ];
@@ -54,7 +54,7 @@ for (const { label, expected, ...args } of cases) {
     assert.deepEqual(message.data.source, {
       kind: 'tool-session', form: 'relay', sourceSessionId: String(caller.caller.agent.id), tool: 'session_create',
     });
-    assert.equal(message.data.content[0].text, args.prompt.trim(), 'title cleanup must not rewrite the task');
+    assert.equal(message.data.content[0].text, args.prompt, 'title cleanup must not rewrite the task');
     const create = h.ctx.tools.get('session_create');
     assert.deepEqual(create.output.presentationMeta(args, created), {
       sessionId: created.sessionId,

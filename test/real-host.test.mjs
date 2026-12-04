@@ -42,7 +42,8 @@ test('real session_send delivers only to the target and persists plugin message 
  const h = await realHost(t);
  h.ctx.on('approval/request', () => 'allowed-once');
  const target = await h.createAgent('fixture-target');
- h.model.tool('session_send', { sessionId: target.agent.id, message: 'synthetic routed message', wait: true, timeoutMs: 1000 });
+ const message = '\n  synthetic routed message\n\n\t**original text**  \n';
+ h.model.tool('session_send', { sessionId: target.agent.id, message, wait: true, timeoutMs: 1000 });
  h.model.text('target answer');
  h.model.text('caller done');
  const caller = await h.createAgent('fixture-caller');
@@ -51,7 +52,7 @@ test('real session_send delivers only to the target and persists plugin message 
  await target.agent.whenIdle();
  const delivered = target.agent.session.snapshotEvents().filter(e => e.type === 'user/message' && e.data.source.kind === 'tool-session');
  assert.equal(delivered.length, 1);
- assert.equal(delivered[0].data.content[0].text, 'synthetic routed message');
+ assert.equal(delivered[0].data.content[0].text, message);
  assert.deepEqual(delivered[0].data.source, {
    kind: 'tool-session', form: 'relay', sourceSessionId: String(caller.agent.id), tool: 'session_send',
  });
