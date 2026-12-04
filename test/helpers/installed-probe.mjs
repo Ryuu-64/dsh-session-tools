@@ -45,9 +45,10 @@ test('installed tarball runs create/send/wait/list through real host services an
     const messages = log.events.filter(e => e.type === 'user/message' && [created.messageId, sent.messageId].includes(e.data.id));
     assert.equal(messages.length, 2);
     assert.deepEqual(new Set(messages.map(e => e.data.id)), new Set([created.messageId, sent.messageId]));
-    for (const message of messages) {
-      assert.deepEqual(message.data.source, { kind: 'tool-session', form: 'relay', sourceSessionId: String(caller.agent.id) });
-    }
+    for (const message of messages) assert.deepEqual(message.data.source, {
+      kind: 'tool-session', form: 'relay', sourceSessionId: String(caller.agent.id),
+      tool: message.data.id === created.messageId ? 'session_create' : 'session_send',
+    });
   } finally { await reader.close(); }
   const { clientRc2 } = await import('./client-rc2.mjs');
   const browser = await clientRc2(t, { ids: [created.sessionId], pluginPath: new URL(import.meta.resolve('@ryuu-64/dsh-session-tools/client')) });

@@ -10,6 +10,8 @@ Ask the AI in [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-h
 
 *In the Chinese interface, the card opens the new SQLite and PostgreSQL session. You can also open it from the right sidebar.*
 
+In the receiving session, open the **Session** sidebar tab to see who created it and which sessions sent follow-up messages. Click a source to open it.
+
 ## Install
 
 **Desktop**
