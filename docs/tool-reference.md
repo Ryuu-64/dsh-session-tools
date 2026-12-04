@@ -76,15 +76,26 @@ DSH `0.1.5-rc.2` 的 [`dispose`](https://github.com/deepseek-ai/deepseek-harness
 
 ## session_wait：等别的会话干完
 
-如果消息已经发出去了，或者那个会话本来就在忙，用这个等它收尾。
+可以等一条消息、同时等多条消息，或查看单个会话的概况。
 
 | 参数 | 是否必填 | 说明 |
 |---|---|---|
-| `sessionId` | 必填 | 回执中的目标会话 id。 |
-| `messageId` | 可选 | `session_create` 或 `session_send` 返回的消息 id。要查询本次消息结果时必须一起传入。 |
+| `sessionId` | 单会话模式必填 | 回执中的目标会话 id。只传这个字段时，查看会话概况。 |
+| `messageId` | 单消息模式必填 | `session_create` 或 `session_send` 返回的消息 id，和 `sessionId` 一起传。 |
+| `targets` | 多消息模式必填 | 传入 1 到 8 个 `{ sessionId, messageId }`。每对 ID 必须唯一，可以等同一会话的不同消息。使用这个参数时省略顶层的 `sessionId` 和 `messageId`。 |
 | `timeoutMs` | 可选 | 等多久（毫秒），默认 60000，最多 300000。 |
 
 它只负责等和看：不会恢复会话、重发消息或打断目标。传入 `sessionId` 和 `messageId` 时返回 `scope=message`；目标关闭时从 JSONL 重建回执。如果保存的记录还只有排队或领取状态，立即如实返回，不替你启动目标。只传 `sessionId` 时返回 `scope=sessionOverview`，明确标为会话概况；其中的最新回答不是任何特定消息的结果。
+
+### 同时等多条消息
+
+先用 `session_create` 或 `session_send` 发出各项任务并保存回执，再把这些回执传给一次 `session_wait`。任何一条消息取得处理结果，或确认已无法核实，就返回 `scope=messages`。同一时间已经查到的其他结果也会一并返回。
+
+- `results` 包含这次取得的结果，每条都有原始回执、`messageStatus` 和已经记录的输出。目标轮次失败时，宿主若有记录，也会返回 `failureReason`。回执读不到时，该条标为 `unknown` 并注明原因。
+- `pending` 包含尚未取得结果的回执。可以先处理 `results`，再将 `pending` 原样作为下一次的 `targets`。关闭会话中的未处理回执仍留在 `pending`，等待只读取现有记录。
+- `timeoutMs` 是整批的等待预算。超时或调用方停止等待时，仍会返回剩余回执，目标会话可以继续运行。
+
+界面用一条可展开的「等待多条会话消息」显示已返回和待返回的数量。展开后可查看每条状态，并点击对应会话名打开。
 
 ### 等待结果与取消
 
@@ -93,7 +104,7 @@ DSH `0.1.5-rc.2` 的 [`dispose`](https://github.com/deepseek-ai/deepseek-harness
 - `waitStatus=completed`：本次观察/读取已返回。还要看 `messageStatus`，它不等于消息成功
 - `waitStatus=timedOut`：等待预算耗尽
 - `waitStatus=callerCancelled`：调用方取消本次等待；不是目标轮次被取消
-- 后两种情况 `completed=false`，保留 `sessionId` 和 `messageId`，不自动重发、不取消目标，也不返回可能过时的答案。稍后把这两个字段一起传给 `session_wait`
+- 单消息观察超时或被调用方取消时，`completed=false`，保留 `sessionId` 和 `messageId`。稍后把这两个字段一起传给 `session_wait`。多消息模式按 `results` 和 `pending` 区分已取得和仍待取得的回执。
 
 消息回执的 `messageStatus`：
 

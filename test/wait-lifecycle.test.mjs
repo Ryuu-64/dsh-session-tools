@@ -44,6 +44,72 @@ test('idle wait releases its timer immediately', async () => {
   } finally { globalThis.setTimeout = original; timers.forEach(clearTimeout); }
 });
 
+test('a batch read failure leaves a slower receipt pending and closes both read handles', async () => {
+  const started = Promise.withResolvers();
+  const closed = [];
+  const f = fixture({ cold: true, persistence: {
+    async open(id, access) {
+      assert.equal(access, 'read');
+      return {
+        async read(_offset, _length, { signal }) {
+          if (id === 'unreadable') {
+            await started.promise;
+            throw new Error('fixture storage error');
+          }
+          return new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+            started.resolve();
+          });
+        },
+        async close() {
+          closed.push(id);
+          if (id === 'slow') throw new Error('fixture close failure');
+        },
+      };
+    },
+  } });
+  const pending = { sessionId: 'slow', messageId: 'pending' };
+  const result = await f.tools.session_wait.execute({ targets: [pending, { sessionId: 'unreadable', messageId: 'bad' }] }, f.exec);
+  assert.equal(result.waitStatus, 'completed');
+  assert.deepEqual(result.pending, [pending]);
+  assert.equal(result.results[0].messageStatus, 'unknown');
+  assert.match(result.results[0].attributionNote, /fixture storage error/);
+  assert.deepEqual(closed.sort(), ['slow', 'unreadable']);
+  assert.equal(getEventListeners(f.exec.signal, 'abort').length, 0);
+});
+
+test('batch timeout and caller cancellation return exact pending receipts', async () => {
+  const targets = [{ sessionId: 'target', messageId: 'a' }, { sessionId: 'target', messageId: 'b' }];
+  const f = fixture();
+  f.target.status = 'running';
+  f.target.inbox.nextTurn.push({ id: 'a' }, { id: 'b' });
+  const timedOut = await f.tools.session_wait.execute({ targets, timeoutMs: 10 }, f.exec);
+  assert.equal(timedOut.waitStatus, 'timedOut');
+  assert.deepEqual(timedOut.pending, targets);
+  assert.deepEqual(timedOut.results, []);
+  const waiting = f.tools.session_wait.execute({ targets }, f.exec);
+  f.controller.abort();
+  const cancelled = await waiting;
+  assert.equal(cancelled.waitStatus, 'callerCancelled');
+  assert.deepEqual(cancelled.pending, targets);
+  assert.deepEqual(cancelled.results, []);
+  assert.equal(getEventListeners(f.exec.signal, 'abort').length, 0);
+  assert.equal(f.target.status, 'running');
+});
+
+test('batch accepts only bounded exact receipts and rejects mixed or self-wait arguments', async () => {
+  const f = fixture();
+  const target = { sessionId: 'target', messageId: 'a' };
+  for (const [args, error] of [
+    [{ targets: [] }, /1 to 8/],
+    [{ targets: Array(9).fill(target) }, /1 to 8/],
+    [{ targets: [target, { ...target, messageId: ' a ' }] }, /unique/],
+    [{ targets: [{ ...target, messageId: ' ' }] }, /non-empty/],
+    [{ targets: [{ ...target, sessionId: 'caller' }] }, /own session/],
+    [{ targets: [target], sessionId: 'target' }, /not both/],
+  ]) await assert.rejects(f.tools.session_wait.execute(args, f.exec), error);
+});
+
 for (const name of ['session_create', 'session_send', 'session_wait']) {
   test(`${name} cancellation ends only the wait and removes listeners`, async () => {
     const f = fixture();

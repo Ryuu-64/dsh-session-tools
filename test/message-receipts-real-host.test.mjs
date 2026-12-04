@@ -5,9 +5,60 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { receiptHost, gate, textChunks, user } from './helpers/message-receipts-host.mjs';
 import { receiptProjectionKey, foldReceipts, messageReceipt } from '../lib/message-receipts.js';
+import { executeTool } from './helpers/tool-executor.mjs';
 
 const wait = (h, receipt, exec = {}) => h.ctx.tools.get('session_wait').execute({ sessionId: receipt.sessionId, messageId: receipt.messageId, timeoutMs: 1000 }, exec);
 const send = (h, exec, args = {}) => h.ctx.tools.get('session_send').execute({ sessionId: 'target', message: 'A', wait: true, timeoutMs: 1000, ...args }, exec);
+
+test('real multi-receipt wait returns the first failure before a slower target and resumes from pending', { timeout: 15000 }, async t => {
+  const h = await receiptHost(t);
+  const caller = await h.holdCaller();
+  const slow = await h.create('slow');
+  const fast = await h.create('fast');
+  const slowGate = gate(), failureGate = gate();
+  const slowStarted = Promise.withResolvers(), fastStarted = Promise.withResolvers();
+  t.after(() => { slowGate.release(); failureGate.release(); });
+  h.model.scripts.push(async function* (options) {
+    slowStarted.resolve(); await slowGate.wait(options.signal); yield* textChunks('slow answer');
+  });
+  const deliver = async sessionId => {
+    const { messageId } = await send(h, caller.exec, { sessionId, wait: false });
+    return { sessionId, messageId };
+  };
+  const slowReceipt = await deliver('slow');
+  await slowStarted.promise;
+  h.model.scripts.push(async function* (options) {
+    fastStarted.resolve(); await failureGate.wait(options.signal); throw new Error('fixture processing failed');
+  });
+  const fastReceipt = await deliver('fast');
+  await fastStarted.promise;
+  const first = executeTool(h.ctx, {
+    ...caller.exec, name: 'session_wait', arguments: { targets: [slowReceipt, fastReceipt], timeoutMs: 1000 },
+  });
+  failureGate.release();
+  const result = await first;
+  assert.equal(result.isError, false);
+  assert.equal(result.meta.scope, 'messages');
+  assert.equal(result.meta.waitStatus, 'completed');
+  assert.deepEqual(result.meta.pending, [slowReceipt]);
+  assert.deepEqual(result.meta.results.map(row => [row.sessionId, row.messageId, row.messageStatus]), [['fast', fastReceipt.messageId, 'failed']]);
+  assert.match(result.meta.results[0].failureReason, /fixture processing failed/);
+  assert.match(result.content.map(block => block.text).join('\n'), /Recorded failure reason: .*fixture processing failed/);
+  assert.equal(slow.agent.status, 'running');
+
+  const next = h.ctx.tools.get('session_wait').execute({ targets: result.meta.pending, timeoutMs: 1000 }, caller.exec);
+  slowGate.release();
+  const done = await next;
+  assert.deepEqual(done.pending, []);
+  assert.deepEqual(done.results.map(row => [row.messageId, row.output]), [[slowReceipt.messageId, 'slow answer']]);
+  const both = await h.ctx.tools.get('session_wait').execute({ targets: [slowReceipt, fastReceipt] }, caller.exec);
+  assert.deepEqual(both.pending, []);
+  assert.deepEqual(both.results.map(row => row.messageStatus), ['turnCompleted', 'failed']);
+  assert.equal(fast.agent.session.snapshotEvents().filter(event => event.type === 'user/message' && event.data.id === fastReceipt.messageId).length, 1);
+  assert.equal(slow.agent.session.snapshotEvents().filter(event => event.type === 'user/message' && event.data.id === slowReceipt.messageId).length, 1);
+  caller.release();
+  await caller.caller.agent.whenIdle();
+});
 
 test('real public claims agree with durable A/B receipts, checkpoint and fresh-host replay', { timeout: 15000 }, async t => {
   let h = await receiptHost(t);
