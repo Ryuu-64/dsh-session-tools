@@ -21,9 +21,6 @@ export async function sessionCard(t, { path = new URL('../../lib/client.js', imp
             React.createElement('div', null, title, collapsedContent, expanded && children),
           IconNewChatOutlineRegular: () => null,
           Button: ({ children, size, variant, ...props }) => React.createElement('button', props, children),
-          Tooltip: ({ children }) => children,
-          IconCopyOutlineRegular: () => null,
-          IconCheckOutlineRegular: () => null,
         };
         assert.fail(`unexpected browser dependency: ${name}`);
       });

@@ -15,7 +15,7 @@ for (const title of [`Discuss ${decoy}`, `${decoy} and ${target}`, `line one\n${
     assert.equal(button.props['data-session-tools-target'], target);
     assert.equal(button.props.children, title);
     assert.match(html, /已创建会话/);
-    assert.match(html, new RegExp(`<label[^>]*><code[^>]*>${target}</code><button[^>]*aria-label="复制会话 ID"`));
+    assert.doesNotMatch(html, /<code\b|复制会话 ID/);
     button.props.onClick();
     button.props.onClick();
     assert.deepEqual(card.opened, [target, target], 'repeated clicks keep the same identity');
@@ -31,12 +31,12 @@ test('identical titles with different IDs remain separate targets', async t => {
 
 test('the title is optional display data, never a requirement for navigation', async t => {
   const card = await sessionCard(t);
-  for (const title of [undefined, '', 42]) {
+  for (const title of [undefined, '', '   ', 42]) {
     const { button } = card.render(settled({ sessionId: target, title }));
-    assert.equal(button.props.children, target);
+    assert.equal(button.props.children, '未命名');
     button.props.onClick();
   }
-  assert.deepEqual(card.opened, [target, target, target]);
+  assert.deepEqual(card.opened, [target, target, target, target]);
 });
 
 test('creation has one titled activity row and reports first-message exceptions without a second receipt', async t => {
@@ -44,7 +44,8 @@ test('creation has one titled activity row and reports first-message exceptions 
   const { html, button } = card.render(settled({ sessionId: target, title: '报价核对', messageId: 'first', messageStatus: 'turnCompleted' }));
   assert.match(html, /已创建会话/);
   assert.doesNotMatch(html, /已向会话发送消息/);
-  assert.equal((html.match(/<button\b/g) ?? []).length, 2);
+  assert.equal((html.match(/<button\b/g) ?? []).length, 1);
+  assert.doesNotMatch(html, new RegExp(`>${target}<`));
   assert.equal(button.props.children, '报价核对');
   const timeout = card.render(settled({ sessionId: target, title: '报价核对', messageStatus: 'delivered', waitStatus: 'timedOut' }));
   assert.match(timeout.html, /已创建会话（等待超时）/);
