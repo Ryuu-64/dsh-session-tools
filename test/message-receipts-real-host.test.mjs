@@ -240,7 +240,14 @@ test('real ToolRuntime persists send receipt identity and delivery mode in JSONL
     assert.match(receiptBlock.text, /^已向会话发送消息\n/);
     assert.match(receiptBlock.text, new RegExp(`messageId=${messageId}, delivery=${delivery}, messageStatus=turnCompleted`));
     assert.deepEqual(replyBlock, { type: 'text', text: `answer ${delivery}` });
-    assert.equal((await wait(h, result.data.meta)).output, `answer ${delivery}`);
+    const observed = await executeTool(h.ctx, {
+      name: 'session_wait', callId: `wait-${delivery}`, agent: caller.agent, signal: new AbortController().signal,
+      arguments: { sessionId, messageId, timeoutMs: 1000 },
+    });
+    assert.notEqual(observed.isError, true);
+    assert.equal(observed.meta.messageStatus, 'turnCompleted');
+    assert.match(observed.content[0].text, /^会话已处理消息\n/);
+    assert.deepEqual(observed.content[1], { type: 'text', text: `answer ${delivery}` });
   }
 });
 
