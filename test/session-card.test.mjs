@@ -61,6 +61,17 @@ test('even a legacy receipt containing only one ID is text, not proof of identit
   assert.ok(view.html.includes(text));
 });
 
+test('creation exposes the host trajectory shortcut only on an expanded, dispatched call', async t => {
+  const card = await sessionCard(t);
+  const result = settled({ sessionId: target, title: '报价核对' });
+  const inspect = () => {};
+  const button = /<button[^>]*class="dsh-session-tools-tool-inspect"[^>]*><svg><\/svg>查看<\/button>/;
+  assert.match(card.render(result, { inspect }).html, button);
+  assert.doesNotMatch(card.render(result).html, button);
+  assert.doesNotMatch(card.render(result, { inspect, useDisclosure: () => ({ expanded: false }) }).html, button);
+  assert.doesNotMatch(card.render({ name: 'session_create', phase: 'preparing' }, { inspect }).html, button);
+});
+
 for (const [name, meta] of [
   ['missing', undefined], ['null', null], ['array', []], ['string', target],
   ['no id', { title: target }], ['wrong type', { sessionId: 42 }],
