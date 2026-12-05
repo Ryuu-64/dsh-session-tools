@@ -40,6 +40,10 @@ Approve the request if DSH prompts you. Once the new session finishes, the AI ca
 
 Include the background, file paths, and expected result in the task. The new session starts with the task text you provide.
 
+For independent checks, ask DSH to start a group, for example, “Run installation, version, and notification checks in three parallel sessions and report their results.” The parent conversation shows a single group with a link and first-turn status for each child. Expand a result preview in the group or open the child to read the full reply.
+
+In the workspace sidebar, children in the same workspace appear under their parent. The parent stays accessible when the workspace shows only part of its list. Use the arrow to collapse the children. Drag a child to the **Move to top level** marker or use its session menu to move it out and back. This changes the list on your client and keeps the creation link available in the child's **Session** tab.
+
 By default, a follow-up to a working session is offered at its next model step. Ask the AI to queue the message if it should start a separate turn after the current one. Any running tool call continues.
 
 When DSH has its goal service and round driver enabled, you can ask the AI to give a direct child session a persistent goal with a round limit. The parent can check, edit, pause, resume, or clear a goal it granted. Run these changes from a turn where you are talking directly to the parent. [Goal and receipt details (Chinese)](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/tool-reference.md)
