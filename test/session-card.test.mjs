@@ -72,6 +72,42 @@ test('creation exposes the host trajectory shortcut only on an expanded, dispatc
   assert.doesNotMatch(card.render({ name: 'session_create', phase: 'preparing' }, { inspect }).html, button);
 });
 
+test('a parallel session group exposes inspection only in its independently expanded call details', async t => {
+  const card = await sessionCard(t);
+  const result = {
+    ...settled({ parentSessionId: decoy, title: '发布前检查', children: [
+      { title: '安装验证', sessionId: target, messageStatus: 'turnCompleted' },
+      { title: '通知验证', error: '无法投递' },
+    ] }, '调度完成'),
+    call: { argsRaw: '{"title":"发布前检查"}' },
+  };
+  const render = (...expanded) => card.renderGroup(result, {
+    useDisclosure: () => ({ expanded: expanded.shift() }),
+    inspect: () => {},
+  });
+  const collapsed = render(false);
+  assert.match(collapsed, /发布前检查/);
+  assert.match(collapsed, /1 个子会话/);
+  assert.doesNotMatch(collapsed, /调用详情|首轮|安装验证|查看/);
+
+  const group = render(true, false);
+  assert.match(group, /调用详情.*安装验证.*已完成.*通知验证.*启动失败.*无法投递/);
+  assert.doesNotMatch(group, /调度完成|查看/);
+
+  const details = render(true, true);
+  assert.match(details, /调用详情.*参数.*输出.*调度完成.*查看.*安装验证/s);
+  assert.equal((details.match(/class="dsh-session-tools-tool-inspect"/g) ?? []).length, 1);
+  assert.doesNotMatch(card.renderGroup(result, { useDisclosure: () => ({ expanded: true }) }), /查看/);
+});
+
+test('an unsuccessful group preserves its original output under call details', async t => {
+  const card = await sessionCard(t);
+  const result = { ...settled(undefined, '审批未通过'), isError: true };
+  const html = card.renderGroup(result, { useDisclosure: () => ({ expanded: true }) });
+  assert.match(html, /启动失败.*调用详情.*审批未通过/);
+  assert.doesNotMatch(html, /个子会话|查看/);
+});
+
 for (const [name, meta] of [
   ['missing', undefined], ['null', null], ['array', []], ['string', target],
   ['no id', { title: target }], ['wrong type', { sessionId: 42 }],

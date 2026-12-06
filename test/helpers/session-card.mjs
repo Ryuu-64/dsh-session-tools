@@ -19,6 +19,7 @@ export async function sessionCard(t, { path = new URL('../../lib/client.js', imp
         if (name === '@deepseek-ai/dsh-client-ui-primitives') return {
           DisclosureRow: ({ title, collapsedContent, open: expanded, children }) =>
             React.createElement('div', null, title, collapsedContent, expanded && children),
+          IconCodeOutlineRegular: () => null,
           IconNewChatOutlineRegular: () => null,
           IconInspectOutlineRegular: () => React.createElement('svg'),
           Button: ({ children, size, variant, ...props }) => React.createElement('button', props, children),
@@ -43,6 +44,7 @@ export async function sessionCard(t, { path = new URL('../../lib/client.js', imp
     sessions: { open: open ?? (id => opened.push(id)) },
   });
   const entry = slots.entriesOfSlot('tool.call.toolview').find(row => row.options.key === 'session_create');
+  const group = slots.entriesOfSlot('tool.call.toolview').find(row => row.options.key === 'session_create_group');
   assert.ok(entry);
   return {
     opened, errors,
@@ -51,6 +53,10 @@ export async function sessionCard(t, { path = new URL('../../lib/client.js', imp
       const row = tree.type({ ...tree.props, useTarget: () => ({}) });
       const button = row.props.summary?.type === 'button' ? row.props.summary : undefined;
       return { button, html: renderToStaticMarkup(row) };
+    },
+    renderGroup(block, extra = {}) {
+      const tree = group.component({ block, ...extra });
+      return renderToStaticMarkup(React.createElement(tree.type, { ...tree.props, useTarget: () => ({}) }));
     },
   };
 }
