@@ -42,7 +42,7 @@ Include the background, file paths, and expected result in the task. The new ses
 
 For independent checks, ask DSH to start a group, for example, “Run installation, version, and notification checks in three parallel sessions and report their results.” The parent conversation shows a single group with a link and first-turn status for each child. Expand a result preview in the group or open the child to read the full reply.
 
-In the workspace sidebar, children in the same workspace appear under their parent. The parent stays accessible when the workspace shows only part of its list. Use the arrow to collapse the children. Drag a child to the **Move to top level** marker or use its session menu to move it out and back. This changes the list on your client and keeps the creation link available in the child's **Session** tab.
+In the workspace sidebar, children in the same workspace are indented under their parent. The parent stays accessible when the workspace shows only part of its list. Use the arrow at the end of the parent row to expand or collapse the children. To move a child to the top level, drag it to a blue insertion line beside a top-level session. To put it back, drop it on the center of its original parent row or at a blue insertion line beside a sibling. You can also use the child's session menu. The child keeps its creation link in the **Session** tab.
 
 By default, a follow-up to a working session is offered at its next model step. Ask the AI to queue the message if it should start a separate turn after the current one. Any running tool call continues.
 
