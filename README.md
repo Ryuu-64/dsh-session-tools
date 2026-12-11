@@ -1,10 +1,16 @@
-# @ryuu-64/dsh-session-tools · Cross-session task delegation for DeepSeek Harness
+# @ryuu-64/dsh-session-tools · Session Tools plugin for DeepSeek Harness
 
 English | [简体中文](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/README.zh-CN.md)
 
 npm: [@ryuu-64/dsh-session-tools](https://www.npmjs.com/package/@ryuu-64/dsh-session-tools) · Maintained by [Ryuu-64](https://github.com/Ryuu-64). · [Plugin page](https://www.ryuu64.top/dsh/en/dsh-session-tools/)
 
-Ask the AI in [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) to start a separate session, give it a task, and bring the result back to your current session.
+Session Tools is a plugin for [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness). It lets the AI start sessions, send messages across sessions, and bring the reply for a specific task back to your chat. You can also run tasks in parallel and collect replies as they arrive.
+
+| Tool | What it does |
+| --- | --- |
+| `session_create` | Start a session and optionally send its first task. |
+| `session_send` | Send a message or follow-up to an existing session and get a receipt. |
+| `session_wait` | Use the receipt to get the reply for that task, or wait on several receipts together. |
 
 ![DSH’s Chinese interface showing a session creation card, the SQLite recommendation, and the related session in the right sidebar](https://raw.githubusercontent.com/Ryuu-64/dsh-session-tools/main/docs/screenshots/session-create-card.png)
 
@@ -36,7 +42,9 @@ In a DSH session, try:
 
 > Start a session called “SQLite vs. PostgreSQL”. Ask it to compare both databases for a local budgeting app used by one person, then bring back its recommendation.
 
-Approve the request if DSH prompts you. Once the new session finishes, the AI can bring its answer back to the original session. Click the linked session title in the AI's reply or in the creation card (「已创建会话」) to open it in the current DSH window. For a follow-up, ask the AI to find the session by title and tell it what to do next.
+Approve the request if DSH prompts you. Once the new session finishes, the AI can bring its answer back to the original session. Click the linked session title in the AI's reply or in the creation card (「已创建会话」) to open it in the current DSH window.
+
+Then ask, “Send a follow-up to ‘SQLite vs. PostgreSQL’ about backup and recovery. Wait for that follow-up and bring its reply back here.” The AI can use the receipt for the follow-up to retrieve the reply for that request.
 
 Include the background, file paths, and expected result in the task. The new session starts with the task text you provide.
 

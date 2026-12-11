@@ -1,10 +1,16 @@
-# @ryuu-64/dsh-session-tools · DeepSeek Harness 跨会话任务委派
+# @ryuu-64/dsh-session-tools · DeepSeek Harness 会话工具插件
 
 [English](https://github.com/Ryuu-64/dsh-session-tools/blob/main/README.md) | 简体中文
 
 npm 包：[@ryuu-64/dsh-session-tools](https://www.npmjs.com/package/@ryuu-64/dsh-session-tools) · 由 [Ryuu-64](https://github.com/Ryuu-64) 维护。 · [插件页面](https://www.ryuu64.top/dsh/dsh-session-tools/)
 
-让 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 里的 AI 新建独立会话、给其他会话派任务，并把结果带回当前会话。
+会话工具是 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 的插件。它让 AI 新建会话、跨会话发消息，并按任务回执取回对应回复。可以把多个任务并行派出去，完成一项就先收回一项。
+
+| 工具 | 用途 |
+| --- | --- |
+| `session_create` | 新建会话，并可同时派发第一条任务。 |
+| `session_send` | 给已有会话发消息或追发任务，取得消息回执。 |
+| `session_wait` | 按回执等待并取回这条任务对应的回复，也可以同时等多条回执。 |
 
 ![DSH 会话中的已创建会话卡片和 SQLite 建议，右侧会话面板列出新建的会话](https://raw.githubusercontent.com/Ryuu-64/dsh-session-tools/main/docs/screenshots/session-create-card.png)
 
@@ -34,7 +40,9 @@ dsh plugin --profile web add @ryuu-64/dsh-session-tools
 
 > 请另开一个叫「SQLite 与 PostgreSQL」的会话，比较两者在本地单人记账应用中的优缺点，然后把建议告诉我。
 
-如果 DSH 弹出确认，批准创建。新会话处理完后，AI 可以把这次任务的结果带回当前会话。点击 AI 回复正文里的会话标题链接，或点「已创建会话」卡片里的标题，就能在当前 DSH 窗口打开目标会话。需要补充任务时，可以让 AI 按标题找到这个会话，再告诉它你希望继续做什么。
+如果 DSH 弹出确认，批准创建。新会话处理完后，AI 可以把这次任务的结果带回当前会话。点击 AI 回复正文里的会话标题链接，或点「已创建会话」卡片里的标题，就能在当前 DSH 窗口打开目标会话。
+
+接着可以说「给『SQLite 与 PostgreSQL』会话追问备份与恢复。等这条追问处理完，再把回复带回这里」。AI 可以用这条追问的回执取回对应回复。
 
 给新会话派任务时，把背景、文件路径和预期结果一起写进任务。它只收到你交给它的任务文本，当前会话的完整历史不会随之发送。
 
