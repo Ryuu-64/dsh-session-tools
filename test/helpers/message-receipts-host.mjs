@@ -3,7 +3,7 @@ import { Loader } from '@deepseek-ai/cordis-plugin-loader';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ScriptedModel } from './real-host.mjs';
+import { ScriptedModel, sessionServices } from './real-host.mjs';
 import { mountNativeToolExecutor } from './tool-executor.mjs';
 
 export const user = text => createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text }] });
@@ -27,10 +27,11 @@ export function gate() {
   };
 }
 
-/** Official rc.2 host with restartable, workspace-local JSONL storage. */
+/** Official host with restartable, workspace-local JSONL storage. */
 export async function receiptHost(t, {
   titleConfig = { fallbackMaxWords: 8, fallbackMaxBytes: 100, maxTitleBytes: 100 },
   onApproval = () => 'allowed-once',
+  withCheckpointCache = false,
   withGoals = false,
   withGoalDriver = withGoals,
   goalConfig,
@@ -46,13 +47,14 @@ export async function receiptHost(t, {
     const ctx = new Context(); contexts.push(ctx);
     const loader = new Loader(ctx, { baseUrl: new URL('../../', import.meta.url).href });
     const entries = [
-      ['dsh-session'], ['dsh-agent'], ['dsh-session-projection'], ['dsh-system-prompt', {}],
+      ...sessionServices, ['dsh-agent'], ['dsh-session-projection'], ['dsh-system-prompt', {}],
       ['dsh-tools'], ['dsh-llm'], ['dsh-session-persistence-jsonl', { root: join(root, 'sessions') }],
       ['dsh-storage'], ['dsh-storage-json', { root: join(root, 'storage') }],
       ['dsh-storage-domain', { backend: 'json' }], ['dsh-workspace'],
       ['dsh-session-title', titleConfig],
       ['dsh-agent-default-model', { provider: 'fixture', model: 'scripted' }],
-      ['dsh-user-approval', { policy: 'ask' }], ['dsh-sandbox-policy'], ['dsh-agent-loop', { agents: [] }],
+      ['dsh-user-approval', { policy: 'ask' }], ['dsh-sandbox-policy'], ['dsh-agent-loop'],
+      ...(withCheckpointCache ? [['dsh-session-projection-cache', { writeEveryEvents: 200, writeIntervalMs: 5000 }]] : []),
       ...(withGoals ? [['dsh-goal', goalConfig]] : []),
       ...(driveGoals ? [['dsh-goal-round-driver']] : []),
     ].map(([name, config]) => ({ name: `@deepseek-ai/${name}`, ...(config && { config }) }));

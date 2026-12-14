@@ -31,6 +31,15 @@ test('clean npm consumer installs the packed artifact without peer bypass or sou
   const installed = JSON.parse(await readFile(join(root, 'node_modules/@ryuu-64/dsh-session-tools/package.json'), 'utf8'));
   assert.deepEqual(installed.peerDependencies, pkg.peerDependencies);
   assert.equal(installed.engines.dsh, pkg.engines.dsh);
+  const baseline = pkg.devDependencies['@deepseek-ai/dsh-agent'];
+  assert.ok(installed.engines.dsh.split(' || ').includes(baseline));
+  if (baseline === '0.3.0-rc.1') {
+    const { evaluatePluginCompatibility, getDshRuntimeVersion } = await import('@deepseek-ai/dsh-app-boot');
+    assert.equal(getDshRuntimeVersion(), baseline);
+    assert.equal(evaluatePluginCompatibility(installed), undefined, 'no version exemption needed');
+    assert.equal(evaluatePluginCompatibility({ ...installed, engines: {} }), undefined, 'peers alone also admit this SDK');
+    assert.ok(evaluatePluginCompatibility(installed, {}, '0.3.0-rc.2'), 'do not opt into an untested RC');
+  }
   assert.ok(installed.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-workspace'));
   assert.ok(!installed.dsh.client.inject.includes('@deepseek-ai/dsh-client-runtime'));
   await mkdir(join(root, 'test/helpers'), { recursive: true });

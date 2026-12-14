@@ -18,6 +18,8 @@ npm 包：[@ryuu-64/dsh-session-tools](https://www.npmjs.com/package/@ryuu-64/ds
 
 ## 安装
 
+使用 **DSH 0.3.0-rc.1**（DSH NEXT 2.0.27-next）时，请选用 Node.js 24.22.3 或更新的 24 系列版本。在当前分支的源码目录运行 `npm pack --ignore-scripts`，把下方对应命令里的包名换成生成的 `.tgz` 文件的完整路径。这个包无需设置版本例外。如从 npm 安装，请先核对所选版本的 `engines.dsh`。
+
 **桌面版**
 
 ```sh
@@ -30,7 +32,7 @@ dsh plugin --profile desktop add @ryuu-64/dsh-session-tools
 dsh plugin --profile web add @ryuu-64/dsh-session-tools
 ```
 
-这套操作适用 DSH `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`。各版本的实测环境和限制见[兼容说明](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/compatibility.md)。
+当前分支也支持 DSH `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`。各版本的实测环境和限制见[兼容说明](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/compatibility.md)。
 
 使用 DSH 0.2.2-rc.3 或 rc.5 时，请使用 Node.js 24.9.0 或更新的 24 系列。
 

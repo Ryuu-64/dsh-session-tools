@@ -30,6 +30,7 @@ export function bundles(document) {
     '@deepseek-ai/dsh-client-ui-primitives': { DisclosureRow: unrendered, IconSendOutlineRegular: unrendered, IconClockOutlineRegular: unrendered },
     react: React, 'react-dom': ReactDOM, 'react-dom/client': ReactDOMClient, 'react/jsx-runtime': jsx,
   }));
+  modules.set('@deepseek-ai/dsh-client-ui-primitives/client', modules.get('@deepseek-ai/dsh-client-ui-primitives'));
   const globals = { console, Error, AbortController, AbortSignal, setTimeout, clearTimeout, queueMicrotask,
     TextEncoder, TextDecoder, crypto: globalThis.crypto, structuredClone,
     localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: k => storage.delete(k) },
@@ -104,9 +105,18 @@ export async function clientRc2(t, { ids, delayed = new Map(), rejected = new Se
   ctx.provide('shortcuts', { catalog: store.createSnapshotStore([]), register: () => () => {} });
   ctx.provide('contextMenus', { active: store.createSnapshotStore(null), register: () => () => {} });
   ctx.provide('remoteAccess', { source: () => store.createSnapshotStore(false) });
+  const sessionStatus = { ...store.createSnapshotStore(new Map()), readingReady: store.createSnapshotStore(false) };
+  ctx.provide('uiSession', { sessionStatus });
+  ctx.provide('uiSession.sessionStatus', sessionStatus);
   const plugin = ctx.plugin(b.load('@ryuu-64/dsh-session-tools', pluginPath ?? new URL('../../lib/client.js', import.meta.url)));
   await plugin.await();
-  const mountWorkspace = async () => { const fiber = ctx.plugin(b.load('@deepseek-ai/dsh-client-ui-workspace')); await fiber.await(); return fiber; };
+  const mountWorkspace = async () => {
+    const fiber = ctx.plugin(b.load('@deepseek-ai/dsh-client-ui-workspace'), {
+      recentViewLimit: store.createSnapshotStore(0),
+    });
+    await fiber.await();
+    return fiber;
+  };
   const entry = () => ctx.slots.entriesOfSlot('tool.call.toolview').find(item => item.options.key === 'session_create');
   const click = id => {
     const row = entry();

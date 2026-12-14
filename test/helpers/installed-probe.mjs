@@ -8,6 +8,9 @@ test('installed tarball runs create/send/wait/list through real host services an
   const h = await realHost(t, { pluginPath: import.meta.resolve('@ryuu-64/dsh-session-tools') });
   await h.loader.create({ name: '@deepseek-ai/dsh-session-query' });
   await h.loader.await();
+  for (const name of ['session_create', 'session_create_group', 'session_send', 'session_goal', 'session_wait', 'list_sessions']) {
+    assert.equal(h.ctx.tools.get(name)?.name, name);
+  }
   h.ctx.on('approval/request', () => 'allowed-once');
   const entered = Promise.withResolvers(), hold = Promise.withResolvers();
   t.after(() => hold.resolve());
@@ -32,8 +35,15 @@ test('installed tarball runs create/send/wait/list through real host services an
   const sent = await h.ctx.tools.get('session_send').execute({ sessionId: created.sessionId, message: 'installed next task', wait: true }, exec('session_send'));
   assert.equal(sent.messageStatus, 'turnCompleted');
   assert.equal(sent.output, 'installed second answer');
-  const waited = await h.ctx.tools.get('session_wait').execute({ sessionId: created.sessionId, messageId: created.messageId }, exec('session_wait'));
-  assert.equal(waited.output, 'installed first answer');
+  assert.equal(sent.sessionId, created.sessionId);
+  assert.notEqual(sent.messageId, created.messageId);
+  for (const { sessionId, messageId, output } of [created, sent]) {
+    const waited = await h.ctx.tools.get('session_wait').execute({ sessionId, messageId }, exec('session_wait'));
+    assert.equal(waited.waitStatus, 'completed');
+    assert.equal(waited.messageStatus, 'turnCompleted');
+    assert.equal(waited.messageId, messageId);
+    assert.equal(waited.output, output);
+  }
   const listed = await h.ctx.tools.get('list_sessions').execute({}, exec('list_sessions'));
   assert.ok(JSON.stringify(listed).includes(created.sessionId));
   hold.resolve();

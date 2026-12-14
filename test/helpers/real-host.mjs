@@ -5,7 +5,13 @@ import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import YAML from 'yaml';
+import * as session from '@deepseek-ai/dsh-session';
 import { mountNativeToolExecutor } from './tool-executor.mjs';
+
+// In 0.3 dsh-session provides contracts only. Mount the services from dsh-base.
+export const sessionServices = session.default
+  ? [['dsh-session']]
+  : [['dsh-session-store'], ['dsh-session-data-persisted']];
 
 /** Only the external model boundary is replaced; every host service is real. */
 export class ScriptedModel extends LlmAdapter {
@@ -42,7 +48,7 @@ export async function realHost(t, { pluginPath = new URL('../../lib/index.js', i
   const loader = new Loader(ctx, { baseUrl: new URL('../../', import.meta.url).href });
   const model = new ScriptedModel();
   const entries = [
-    ['dsh-session'], ['dsh-agent'], ['dsh-session-projection'],
+    ...sessionServices, ['dsh-agent'], ['dsh-session-projection'],
     ['dsh-system-prompt', {}], ['dsh-tools'], ['dsh-llm'],
     ['dsh-session-persistence-jsonl', { root: join(root, 'sessions') }],
     ['dsh-storage'], ['dsh-storage-json', { root: join(root, 'storage') }],
@@ -50,7 +56,7 @@ export async function realHost(t, { pluginPath = new URL('../../lib/index.js', i
     ['dsh-session-title', { fallbackMaxWords: 8, fallbackMaxBytes: 100, maxTitleBytes: 100 }],
     ['dsh-agent-default-model', { provider: 'fixture', model: 'scripted' }],
     ['dsh-user-approval', { policy: 'ask' }], ['dsh-sandbox-policy'],
-    ['dsh-agent-loop', { agents: [] }],
+    ['dsh-agent-loop'],
   ].map(([name, config]) => ({ name: `@deepseek-ai/${name}`, ...(config && {config}) }));
   entries.push({ name: pluginPath });
   // A file-backed test-only composition exercises Loader module resolution,

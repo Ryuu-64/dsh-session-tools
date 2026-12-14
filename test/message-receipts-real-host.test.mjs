@@ -5,6 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { receiptHost, gate, textChunks, user } from './helpers/message-receipts-host.mjs';
 import { receiptProjectionKey, foldReceipts, messageReceipt } from '../lib/message-receipts.js';
+import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection';
 import { executeTool } from './helpers/tool-executor.mjs';
 
 const wait = (h, receipt, exec = {}) => h.ctx.tools.get('session_wait').execute({ sessionId: receipt.sessionId, messageId: receipt.messageId, timeoutMs: 1000 }, exec);
@@ -61,7 +62,8 @@ test('real multi-receipt wait returns the first failure before a slower target a
 });
 
 test('real public claims agree with durable A/B receipts, checkpoint and fresh-host replay', { timeout: 15000 }, async t => {
-  let h = await receiptHost(t);
+  const withCheckpointCache = typeof SessionProjectionRegistry.prototype.checkpoint !== 'function';
+  let h = await receiptHost(t, { withCheckpointCache });
   const caller = await h.holdCaller();
   const target = await h.create('target');
   const notifications = [];
@@ -77,20 +79,36 @@ test('real public claims agree with durable A/B receipts, checkpoint and fresh-h
   assert.notEqual(a.turn, b.turn); assert.notEqual(a.messageId, b.messageId);
   for (const r of [a, b]) assert.ok(notifications.some(n => n.type === 'claimed' && n.id === r.messageId && n.turn === r.turn));
   const checkpointFile = join(h.root, 'receipt-checkpoint.json');
-  await writeFile(checkpointFile, JSON.stringify(h.ctx.sessionProjections.checkpoint(target.agent.session)));
-  const checkpoint = JSON.parse(await readFile(checkpointFile, 'utf8'));
+  const session = target.agent.session;
+  if (withCheckpointCache) await h.ctx.sessionProjectionCache.write(session);
+  else await writeFile(checkpointFile, JSON.stringify(h.ctx.sessionProjections.checkpoint(session)));
+  const checkpoint = withCheckpointCache
+    ? h.ctx.sessionProjectionCache.checkpointRowsForHeader(session.header)
+    : JSON.parse(await readFile(checkpointFile, 'utf8'));
   assert.ok(checkpoint[receiptProjectionKey]);
   await h.ctx.sessionPersistence.flush();
-  const stored = await h.read('target');
-  const restored = h.ctx.sessionProjections.restore(checkpoint, stored.events, 0, stored.header, stored.inheritedEventCount);
-  assert.deepEqual(restored.checkpoint[receiptProjectionKey], checkpoint[receiptProjectionKey]);
-  assert.equal(messageReceipt(restored.checkpoint[receiptProjectionKey].val, a.messageId, stored.events).output, 'answer A');
+  const checkRestored = async () => {
+    const stored = await h.read('target');
+    let state;
+    if (withCheckpointCache) {
+      const keys = [receiptProjectionKey];
+      const cached = h.ctx.sessionData.getStatesFromCache(stored.header, keys);
+      assert.deepEqual(cached.states[receiptProjectionKey], checkpoint[receiptProjectionKey].val);
+      const data = await h.ctx.sessionData.open('target', { mode: 'read' });
+      state = data.getStates(keys).states[receiptProjectionKey];
+    } else {
+      const saved = JSON.parse(await readFile(checkpointFile, 'utf8'));
+      const restored = h.ctx.sessionProjections.restore(saved, stored.events, 0, stored.header, stored.inheritedEventCount);
+      assert.deepEqual(restored.checkpoint[receiptProjectionKey], checkpoint[receiptProjectionKey]);
+      state = restored.checkpoint[receiptProjectionKey].val;
+    }
+    assert.equal(messageReceipt(state, a.messageId, stored.events).output, 'answer A');
+  };
+  await checkRestored();
   caller.release(); await caller.caller.agent.whenIdle();
   h = await h.restart();
   assert.equal(h.ctx.agents.get('target'), undefined);
-  const freshStored = await h.read('target');
-  const freshCheckpoint = h.ctx.sessionProjections.restore(JSON.parse(await readFile(checkpointFile, 'utf8')), freshStored.events, 0, freshStored.header, freshStored.inheritedEventCount);
-  assert.equal(messageReceipt(freshCheckpoint.checkpoint[receiptProjectionKey].val, a.messageId, freshStored.events).output, 'answer A');
+  await checkRestored();
   assert.equal((await wait(h, a)).output, 'answer A');
   assert.equal((await wait(h, b)).output, 'answer B');
   assert.equal(h.ctx.agents.get('target'), undefined, 'receipt cold read never resumes a target');

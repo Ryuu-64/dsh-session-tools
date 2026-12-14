@@ -3,7 +3,10 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots';
+import * as slotsModule from '@deepseek-ai/dsh-client-ui-slots';
+import { bundles } from './client-rc2.mjs';
+
+const SlotCore = slotsModule.SlotCore ?? bundles().load('@deepseek-ai/dsh-client-ui-slots/client').SlotCore;
 
 /** Real bundle registration, SlotCore and React with a scripted catalog and row primitive. */
 export async function sessionCard(t, { path = new URL('../../lib/client.js', import.meta.url), open } = {}) {

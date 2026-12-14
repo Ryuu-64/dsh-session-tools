@@ -6,6 +6,7 @@
 
 | 安装来源 | 支持的 DSH | 会话通信 |
 | --- | --- | --- |
+| 当前分支的 `npm pack` 产物 | `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.1` | 在新版 Web 上验证了首条任务、追问、按消息回执等待和会话侧栏导航。 |
 | npm `0.10.0` | `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5` | 点击助手回复正文中的会话标题，在当前 DSH 窗口打开目标会话。 |
 | `0.9.1` | `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5` | `session_send` 默认插话，显式传 `delivery: "queue"` 可排到下一轮。 |
 | `0.9.0` | `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5` | 增加插话和子会话持续目标，沿用逐会话开关和 profile 默认值。 |
@@ -16,6 +17,14 @@
 持续目标需要宿主的 `dsh-goal` 服务。新建或恢复目标还需对应的原生 `dsh-goal-round-driver` 处于运行状态。基础通信工具可独立运行。 [工具参考](tool-reference.md#session_goal-管理子会话的持续目标)
 
 自定义 profile 若要提供「插件」里的默认开关，需要 DSH 的 `configForms` 和可编辑的插件配置服务。逐会话开关使用宿主认证的通信接口和 `storageDomain`，权限记录无法读取时会拒绝新投递。 [通信开关参考](tool-reference.md#当前通信开关)
+
+### DSH 0.3.0-rc.1 适配
+
+DSH NEXT `2.0.27-next` 对应的宿主版本是 `0.3.0-rc.1`。本次验收使用 Node.js `24.22.3` 和同版本的官方 `@deepseek-ai/dsh` Web 宿主。请按[安装说明](README.zh-CN.md#安装)从当前分支打包。以包内清单为准，已有的同版本号 npm 包可能仍使用旧的兼容范围。
+
+- `engines.dsh` 和 DSH SDK peer 均精确加入该 RC。全新 Web profile 通过 `dsh plugin --profile web add` 安装 tarball，未使用 `allow-version`，未写入 `compatibility.json`。官方版本检查器分别验证了引擎声明和 peer 范围。
+- 插件沿用 `tools.register`。宿主的原生工具注册表执行了 `session_create`、`session_send` 和两次 `session_wait`。两条消息的 ID 不同，等待结果分别对应首条回复和追问回复。模型和审批答复由本地脚本提供。
+- 在隔离的 Chromium 中，从父会话右侧「会话」页签打开已完成的子会话，核对两条回复和返回父会话的入口。未在 DSH NEXT 桌面应用或真实模型服务上验收。
 
 ### DSH 0.2.2-rc.3 适配
 
