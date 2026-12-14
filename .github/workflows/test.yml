@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         node: ['22.19.0', '24']
-        dsh: ['0.2.0-rc.2', '0.2.2-rc.3', '0.2.2-rc.5', '0.3.0-rc.1']
+        dsh: ['0.2.0-rc.2', '0.2.2-rc.3', '0.2.2-rc.5', '0.3.0-rc.1', '0.3.0-rc.2']
         exclude:
           - node: '22.19.0'
             dsh: '0.2.2-rc.3'
@@ -21,6 +21,8 @@ jobs:
             dsh: '0.2.2-rc.5'
           - node: '22.19.0'
             dsh: '0.3.0-rc.1'
+          - node: '22.19.0'
+            dsh: '0.3.0-rc.2'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

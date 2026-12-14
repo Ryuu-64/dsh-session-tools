@@ -13,17 +13,17 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run check
 ```
 
-`package-lock.json` 固定默认基线的依赖图。开发依赖和 `overrides` 把宿主组件固定在同一版本，避免上游宽松 peer 范围混入其他预发布版本。CI 在 Node 22.19.0 和 24 上验证 DSH `0.2.0-rc.2`，在 Node 24 上验证 `0.2.2-rc.3`、`0.2.2-rc.5` 和 `0.3.0-rc.1`。一套基线失败时，其他任务继续运行。
+`package-lock.json` 固定默认基线的依赖图。开发依赖和 `overrides` 把宿主组件固定在同一版本，避免上游宽松 peer 范围混入其他预发布版本。CI 在 Node 22.19.0 和 24 上验证 DSH `0.2.0-rc.2`，在 Node 24 上验证 `0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.1` 和 `0.3.0-rc.2`。一套基线失败时，其他任务继续运行。
 
-在独立副本中使用 Node 24.22.3 或更新的 24 系列版本运行下列命令。脚本改写该副本的测试依赖并删除锁文件，由下一步重新生成。验证 `0.2.2-rc.3` 或 `0.2.2-rc.5` 时，替换第一行的版本号即可，这两个版本的 Node 下限为 24.9.0。
+在独立副本中使用 Node 24.22.3 或更新的 24 系列版本运行下列命令。脚本改写该副本的测试依赖并删除锁文件，由下一步重新生成。验证其他基线时，将第一行的版本号换成 `0.3.0-rc.1`、`0.2.2-rc.3` 或 `0.2.2-rc.5`。两个 0.2.2 版本的 Node 下限为 24.9.0。
 
 ```sh
-node scripts/test-baseline.mjs 0.3.0-rc.1
+node scripts/test-baseline.mjs 0.3.0-rc.2
 npm install --ignore-scripts --no-audit --no-fund
 npm run check
 ```
 
-`0.3.0-rc.1` 测试配置通过 `dsh-tool-registry-native` 选择原生注册表，分别加载 `dsh-session-store` 和 `dsh-session-data-persisted`。检查点用例通过 `sessionProjectionCache.write` 持久化，再用 `sessionData` 在重启前后读取。旧版继续使用各自的工具执行路径和投影检查点接口。
+两个 0.3 基线的测试配置通过 `dsh-tool-registry-native` 选择原生注册表，分别加载 `dsh-session-store` 和 `dsh-session-data-persisted`。检查点用例通过 `sessionProjectionCache.write` 持久化，再用 `sessionData` 在重启前后读取。旧版继续使用各自的工具执行路径和投影检查点接口。
 
 消息回执回归覆盖真实收件箱、轮次终态、JSONL 冷读、投影检查点、宿主重新加载和恢复修复。模型内容由本地脚本提供。
 
@@ -42,4 +42,4 @@ npm run check
 
 首次消息投递前的取消回归用服务替身检查 `detachSession` / `dispose` 调用；真实宿主还覆盖了标题清理后没有可见内容、因而创建失败且未投递消息的路径。这些测试没有覆盖真实持久化写入或关闭失败的故障注入，不能证明所有失败都会完全回滚。
 
-兼容声明限于上述四个固定 RC。新增宿主版本需要重新检查接口、安装和运行回归。
+兼容声明限于上述五个固定 RC。新增宿主版本需要重新检查接口、安装和运行回归。
