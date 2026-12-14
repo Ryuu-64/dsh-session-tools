@@ -36,7 +36,7 @@ npm run check
 - 策略和边界单元测试：用小型服务替身覆盖输入校验、权限组合、并发和取消时序
 - 真实宿主集成：临时配置经官方 Cordis Loader 加载真实工具运行时、AgentLoop、审批、工作区和 JSONL 持久化；仅模型请求和人工审批答复使用脚本边界，不发送真实网络请求或用户消息
 - 正式安装回归：运行 `npm pack`，在全新临时 npm 消费者里安装 tarball 与固定宿主 SDK，不使用 `--force`、`--legacy-peer-deps` 或源码链接；`npm ls --all` 检查 peer 图，再从安装入口执行创建、发送、等待、列表及 JSONL 来源回读
-- 发布物重放回归：运行 `npm pack`，从解包后的入口经 Loader 加载插件；读取磁盘中的创建结果，用打包的客户端、官方 SlotCore 与真实 React 验证卡片文字和导航回调。这是无浏览器渲染测试，不宣称覆盖完整桌面 UI
+- [发布物重放回归](../test/packed-replay.test.mjs)运行 `npm pack`，经 Loader 加载解包后的插件。脚本模型读取工具回复里的回执，在追问完成后依次查询首条任务和追问。关闭调用方后，从 JSONL 核对两条消息的 ID、轮次、状态和回复，再用打包的客户端、官方 SlotCore 与 React 验证创建卡片和导航回调。可用 `node --test test/packed-replay.test.mjs` 单独运行这一项。浏览器验收另见[兼容说明](compatibility.md)
 - 0.2 客户端生命周期：加载对应基线的 Cordis、SlotRegistry、Session Controller、Gateway、UIWorkspace 与 Layout 发布包，验证迟到注入、历史读取中选择、重复点击、跨会话替换、失败读取、两套窗口根上下文、插件与导航服务卸载/重载。Remote、连接、未使用的外壳控件和未渲染的 primitives 使用脚本边界
 - 资源清理：测试拥有并关闭临时目录、Agent、读句柄和计时器；默认等待预算还通过独立子进程正常退出回归，不能依赖强制结束进程来通过
 

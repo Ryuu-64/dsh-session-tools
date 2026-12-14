@@ -18,7 +18,15 @@ const npmPrefix = process.platform === 'win32'
 const execNpm = (args, options) => exec(npmCommand, [...npmPrefix, ...args], options);
 const sourceRoot = fileURLToPath(new URL('../', import.meta.url));
 
-test('npm tarball loads through Loader and its client replays a durable creation result', { timeout: 20000 }, async (t) => {
+// Read only the receipt visible to the model. The durable metadata is checked separately.
+function receipt({ messages }, callId) {
+  const message = messages.find(m => m.role === 'tool' && m.toolCallId === callId);
+  const match = /Receipt: sessionId=([^,]+), messageId=([^,\s]+)/.exec(message?.content[0].text);
+  assert.ok(match, `missing receipt for ${callId}`);
+  return { sessionId: match[1], messageId: match[2] };
+}
+
+test('npm tarball routes both receipts through native tools and replays the creation card', { timeout: 20000 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'session-tools-packed-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const { stdout } = await execNpm(['pack', '--json', '--ignore-scripts', '--pack-destination', root], {
@@ -41,8 +49,15 @@ test('npm tarball loads through Loader and its client replays a durable creation
   assert.equal(h.loader.unwrapExports(exported).apply, exported.apply);
   h.ctx.on('approval/request', () => 'allowed-once');
   const title = 'Discuss session-11111111-1111-1111-1111-111111111111';
-  h.model.tool('session_create', { prompt: 'synthetic packed child', title, wait: true });
+  h.model.tool('session_create', { prompt: 'synthetic packed child', title, wait: true }, 'create');
   h.model.text('packed child answer');
+  h.model.tool('session_send', options => ({
+    sessionId: receipt(options, 'create').sessionId, message: 'packed follow-up', wait: true,
+  }), 'send');
+  h.model.text('packed follow-up answer');
+  // Both turns have finished. Looking up only the latest reply would fail the first wait.
+  h.model.tool('session_wait', options => receipt(options, 'create'), 'wait-create');
+  h.model.tool('session_wait', options => receipt(options, 'send'), 'wait-send');
   h.model.text('packed caller answer');
   const caller = await h.createAgent('packed-caller');
   caller.agent.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'packed test' }] }));
@@ -52,18 +67,30 @@ test('npm tarball loads through Loader and its client replays a durable creation
   const reader = await h.ctx.sessionPersistence.open('packed-caller', 'read');
   let events;
   try { events = (await reader.read()).events; } finally { await reader.close(); }
-  const resultEvent = events.find(event => event.type === 'tool/result');
-  assert.ok(resultEvent, 'read the result from JSONL, not an in-memory tool return');
-  const result = toolResult(resultEvent);
-  assert.notEqual(result.isError, true);
-  assert.match(JSON.stringify(result.content), new RegExp(childId));
-
-  assert.equal(resultEvent.data.meta.sessionId, childId);
+  const results = events.filter(event => event.type === 'tool/result');
+  assert.deepEqual(results.map(event => event.data.message.source.callId), ['create', 'send', 'wait-create', 'wait-send']);
+  const [resultEvent, sent, firstWait, secondWait] = results;
   assert.equal(resultEvent.data.meta.title, title);
-  assert.equal(resultEvent.data.meta.messageStatus, 'turnCompleted');
-  assert.equal(resultEvent.data.meta.waitStatus, 'completed');
-  assert.equal(resultEvent.data.meta.turnEndKind, 'completed');
-  assert.ok(resultEvent.data.meta.messageId);
+  assert.notEqual(resultEvent.data.meta.messageId, sent.data.meta.messageId);
+  for (const [original, waited, reply] of [
+    [resultEvent, firstWait, 'packed child answer'],
+    [sent, secondWait, 'packed follow-up answer'],
+  ]) {
+    assert.ok(original.data.meta.messageId);
+    assert.equal(waited.data.meta.messageId, original.data.meta.messageId);
+    assert.equal(waited.data.meta.turn, original.data.meta.turn);
+    for (const event of [original, waited]) {
+      const { meta } = event.data;
+      assert.equal(meta.sessionId, childId);
+      assert.equal(meta.messageStatus, 'turnCompleted');
+      assert.equal(meta.waitStatus, 'completed');
+      assert.equal(meta.turnEndKind, 'completed');
+      const result = toolResult(event);
+      assert.notEqual(result.isError, true);
+      assert.match(result.content[0].text, new RegExp(childId));
+      assert.deepEqual(result.content.slice(1).map(block => block.text), [reply]);
+    }
+  }
   const card = await sessionCard(t, { path: join(root, 'package', pkg.exports['./client']) });
   const { html, button } = card.render(resultNode(resultEvent));
   assert.match(html, /已创建会话/);

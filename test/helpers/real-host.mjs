@@ -24,8 +24,9 @@ export class ScriptedModel extends LlmAdapter {
     yield* script(options);
   }
   tool(name, args, id = 'fixture-call') {
-    this.scripts.push(async function* () {
-      const block = { type: 'tool-call', id, name, arguments: JSON.stringify(args) };
+    this.scripts.push(async function* (options) {
+      const input = typeof args === 'function' ? args(options) : args;
+      const block = { type: 'tool-call', id, name, arguments: JSON.stringify(input) };
       yield { type: 'block-start', index: 0, blockType: 'tool-call' };
       yield { type: 'block-end', index: 0, block };
       yield { type: 'finish', reason: { kind: 'tool-calls' } };

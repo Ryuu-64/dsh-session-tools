@@ -6,7 +6,7 @@
 
 | 安装来源 | 支持的 DSH | 会话通信 |
 | --- | --- | --- |
-| `0.11.1` | `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2` | 在两个 0.3 Web 宿主上验证首条任务、追问、按消息回执等待和会话侧栏导航。 |
+| `0.11.1` | `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2` | 除 `0.2.2-rc.3` 仅做 SDK 回归外，其余四版均在官方 Web 宿主验证了任务、追问、按消息等待和会话侧栏导航。 |
 | npm `0.10.0` | `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5` | 点击助手回复正文中的会话标题，在当前 DSH 窗口打开目标会话。 |
 | `0.9.1` | `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5` | `session_send` 默认插话，显式传 `delivery: "queue"` 可排到下一轮。 |
 | `0.9.0` | `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5` | 增加插话和子会话持续目标，沿用逐会话开关和 profile 默认值。 |
@@ -25,6 +25,21 @@ DSH NEXT `2.0.27-next` 对应的宿主版本是 `0.3.0-rc.1`。使用 Node.js `2
 - `engines.dsh` 和 DSH SDK peer 均精确列出这两个 RC。全新 Web profile 通过 `dsh plugin --profile web add` 安装 tarball，未使用 `allow-version`，未写入 `compatibility.json`。官方版本检查器分别验证了引擎声明和 peer 范围。
 - 插件沿用 `tools.register`。宿主的原生工具注册表执行了 `session_create`、`session_send` 和两次 `session_wait`。两条消息的 ID 不同，等待结果分别对应首条回复和追问回复。模型和审批答复由本地脚本提供。
 - 在隔离的 Chromium 中，从父会话右侧「会话」页签打开已完成的子会话，核对两条回复和返回父会话的入口。未在 DSH NEXT 桌面应用或真实模型服务上验收。
+
+### DSH 0.2.0-rc.2 和 0.2.2-rc.5 的 Web 验收
+
+2026-12-14 在 Windows 上使用 Node.js `24.22.3`，分别为两个版本的官方 `@deepseek-ai/dsh` 新建隔离的 Web profile。用 `dsh plugin --profile web add` 安装同一份 `npm pack` 生成的 Session Tools `0.11.1`。两次查询 `dsh plugin --profile web version-exemptions` 均返回 `{}`，未使用 `allow-version` 或 `compatibility.json`。
+
+| Web 宿主 | 官方版本检查 | 注册工具 | 追问完成后按首条、追问的回执依次等待 |
+| --- | --- | --- | --- |
+| `0.2.0-rc.2` | DSH peer 范围通过 | 6 个 | 第 1 轮 `FIRST_REPLY`，第 2 轮 `SECOND_REPLY` |
+| `0.2.2-rc.5` | `engines.dsh` 通过，单独检查 peer 范围也通过 | 6 个 | 第 1 轮 `FIRST_REPLY`，第 2 轮 `SECOND_REPLY` |
+
+1. 通过 `tools.get(name)` 核对 `session_create`、`session_create_group`、`session_send`、`session_wait`、`session_goal` 和 `list_sessions`。
+2. 本地脚本提供模型和审批答复。宿主执行 `session_create` 派发首条任务，再执行 `session_send` 向同一子会话追问。两次 `session_wait` 均按 `sessionId` 和各自的 `messageId` 取回对应轮次和回复，状态均为 `completed` 和 `turnCompleted`。
+3. 在 Chromium 141 展开父会话工具记录，点击创建卡片打开子会话，核对两条回复。从右侧栏返回父会话，再点击「已创建的会话」中的子会话，确认两条回复仍可见。
+
+本次覆盖官方 Web 宿主和隔离浏览器，未调用外部模型或启动桌面应用。持续目标、批量创建和列举会话在本次 Web 验收中仅核对注册。自动化回归的复现步骤见[开发文档](development.md)。
 
 ### DSH 0.2.2-rc.3 适配
 
