@@ -10,7 +10,7 @@
 dsh plugin --profile web add @ryuu-64/dsh-session-tools@0.8.0
 ```
 
-安装后重启对应宿主。Node 仍需 `^22.19.0 || ^24.0.0`；CLI 插件管理需要 pnpm。完整宿主要求见[兼容说明](compatibility.md)。
+安装后重启对应宿主。Node 仍需 `^22.19.0 || ^24.0.0`；CLI 插件管理需要 pnpm。完整宿主要求见[该版本的插件清单](https://registry.npmjs.org/@ryuu-64%2Fdsh-session-tools/0.8.0)。
 
 ## 本次改动
 
@@ -26,4 +26,4 @@ dsh plugin --profile web add @ryuu-64/dsh-session-tools@0.8.0
 
 权限记录由宿主 storageDomain 保存；没有记录时双向开启，记录损坏或无法读取时拒绝新投递。开关只约束本插件发起的新消息，不是进程级安全隔离，也不会取消已接收的工作或影响历史读取。
 
-兼容范围、公共右侧栏接口要求和验证边界见[兼容说明](compatibility.md)与[工具参考](tool-reference.md)。
+宿主要求和工具行为见[该版本的插件清单](https://registry.npmjs.org/@ryuu-64%2Fdsh-session-tools/0.8.0)与[工具参考](tool-reference.md)。

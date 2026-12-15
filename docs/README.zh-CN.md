@@ -2,7 +2,7 @@
 
 [English](https://github.com/Ryuu-64/dsh-session-tools/blob/main/README.md) | 简体中文
 
-npm 包：[@ryuu-64/dsh-session-tools](https://www.npmjs.com/package/@ryuu-64/dsh-session-tools) · 由 [Ryuu-64](https://github.com/Ryuu-64) 维护。 · [插件页面](https://www.ryuu64.top/dsh/dsh-session-tools/)
+npm 包：[@ryuu-64/dsh-session-tools](https://www.npmjs.com/package/@ryuu-64/dsh-session-tools) · 由 [Ryuu-64](https://github.com/Ryuu-64) 维护 · [效果预览](https://www.ryuu64.top/dsh/dsh-session-tools/)
 
 会话工具是 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 的插件。它让 AI 新建会话、跨会话发消息，并按任务回执取回对应回复。可以把多个任务并行派出去，完成一项就先收回一项。
 
@@ -12,31 +12,17 @@ npm 包：[@ryuu-64/dsh-session-tools](https://www.npmjs.com/package/@ryuu-64/ds
 | `session_send` | 给已有会话发消息或追发任务，取得消息回执。 |
 | `session_wait` | 按回执等待并取回这条任务对应的回复，也可以同时等多条回执。 |
 
-![DSH 会话中的已创建会话卡片和 SQLite 建议，右侧会话面板列出新建的会话](https://raw.githubusercontent.com/Ryuu-64/dsh-session-tools/main/docs/screenshots/session-create-card.png)
-
-*点击卡片上的「SQLite 与 PostgreSQL」即可打开新会话，也可以从右侧「会话」页签打开。*
+在接收任务的会话里打开右侧「会话」页签，可以查看创建来源和发送追问的会话，点击名称即可返回。
 
 ## 安装
 
-**Session Tools 0.11.2** 新增支持 DSH `0.2.1-rc.2` 和 `0.2.2-rc.1`，均无需设置版本例外。请使用 0.11.2 安装包，已发布的 0.11.1 未声明支持这两个版本。
+在[安装区](https://www.ryuu64.top/dsh/dsh-session-tools/#install)展开「手动安装」，复制带版本号的包名。打开 DSH 的「插件 → 添加插件」，粘贴并启用。也可以在同一页复制安装提示词或桌面版、Web 版命令。
 
-从源码打包时，在源码目录运行 `npm pack --ignore-scripts`。安装时把下方示例路径换成 `.tgz` 文件的完整路径。
+DSH 会检查所选版本的兼容声明。手动指定其他版本时，使用 `@ryuu-64/dsh-session-tools@版本号`。[查看 npm 最新发布包声明](https://registry.npmjs.org/@ryuu-64%2Fdsh-session-tools/latest)
 
-**桌面版**
+自行运行 Web 版时，请按所用 DSH 版本的要求选择 Node.js。
 
-```sh
-dsh plugin --profile desktop add "/path/to/ryuu-64-dsh-session-tools-0.11.2.tgz"
-```
-
-**Web 版**
-
-```sh
-dsh plugin --profile web add "/path/to/ryuu-64-dsh-session-tools-0.11.2.tgz"
-```
-
-0.11.2 继续支持 DSH `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.1`（DSH NEXT 2.0.27-next）和 `0.3.0-rc.2`。这五个版本也可以把路径换成 `@ryuu-64/dsh-session-tools@0.11.1` 安装已发布的版本。
-
-上述 DSH 0.2.2 版本请使用 Node.js 24.9.0 或更新的 24 系列版本，0.3 版本请使用 24.22.3 或更新的 24 系列版本。各版本的实测环境和限制见[兼容说明](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/compatibility.md)。
+试用源码时，请先查看[main 分支的 `engines.dsh`](https://github.com/Ryuu-64/dsh-session-tools/blob/main/package.json)，在仓库运行 `npm pack`，再用生成的 `.tgz` 文件绝对路径替换安装命令中带版本号的包名。
 
 ## 派出第一个任务
 
@@ -74,7 +60,7 @@ dsh plugin --profile web add "/path/to/ryuu-64-dsh-session-tools-0.11.2.tgz"
 
 ## 详细文档与反馈
 
-- [版本与宿主兼容](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/compatibility.md) · [工具和消息回执](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/tool-reference.md)
+- [工具和消息回执](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/tool-reference.md)
 - [提交 Issue](https://github.com/Ryuu-64/dsh-session-tools/issues) 时，请附上 DSH、Node.js 和插件版本、安装来源和复现步骤。请移除 API 密钥和私密会话内容。QQ 交流群 `1129212995`。
 
 [MIT 许可证](https://github.com/Ryuu-64/dsh-session-tools/blob/main/LICENSE)

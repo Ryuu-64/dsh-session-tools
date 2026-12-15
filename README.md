@@ -2,7 +2,7 @@
 
 English | [简体中文](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/README.zh-CN.md)
 
-npm: [@ryuu-64/dsh-session-tools](https://www.npmjs.com/package/@ryuu-64/dsh-session-tools) · Maintained by [Ryuu-64](https://github.com/Ryuu-64). · [Plugin page](https://www.ryuu64.top/dsh/en/dsh-session-tools/)
+npm: [@ryuu-64/dsh-session-tools](https://www.npmjs.com/package/@ryuu-64/dsh-session-tools) · Maintained by [Ryuu-64](https://github.com/Ryuu-64) · [Screenshots and overview](https://www.ryuu64.top/dsh/en/dsh-session-tools/)
 
 Session Tools is a plugin for [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness). It lets the AI start sessions, send messages across sessions, and bring the reply for a specific task back to your chat. You can also run tasks in parallel and collect replies as they arrive.
 
@@ -12,33 +12,17 @@ Session Tools is a plugin for [DeepSeek Harness (DSH)](https://github.com/deepse
 | `session_send` | Send a message or follow-up to an existing session and get a receipt. |
 | `session_wait` | Use the receipt to get the reply for that task, or wait on several receipts together. |
 
-![DSH’s Chinese interface showing a session creation card, the SQLite recommendation, and the related session in the right sidebar](https://raw.githubusercontent.com/Ryuu-64/dsh-session-tools/main/docs/screenshots/session-create-card.png)
-
-*In the Chinese interface, the card opens the new SQLite and PostgreSQL session. You can also open it from the right sidebar.*
-
 In the receiving session, open the **Session** sidebar tab to see who created it and which sessions sent follow-up messages. Click a source to open it.
 
 ## Install
 
-**Session Tools 0.11.2** adds DSH `0.2.1-rc.2` and `0.2.2-rc.1` without a version exemption. For these hosts, use the 0.11.2 tarball. The published 0.11.1 package excludes both versions.
+Open [installation options](https://www.ryuu64.top/dsh/en/dsh-session-tools/#install) and copy the versioned package name under **Install manually**. In DSH, open **Plugins → Add plugin**, paste the name and enable it. The same page offers an install prompt and terminal commands for Desktop and Web.
 
-To build the tarball, run `npm pack --ignore-scripts` in the source directory. Replace the example path with the full path to your file.
+DSH checks the selected release’s requirements. To choose another release, use `@ryuu-64/dsh-session-tools@VERSION` with its exact version. [Latest npm manifest](https://registry.npmjs.org/@ryuu-64%2Fdsh-session-tools/latest)
 
-**Desktop**
+For a self-hosted Web installation, use a Node.js version supported by your DSH release.
 
-```sh
-dsh plugin --profile desktop add "/path/to/ryuu-64-dsh-session-tools-0.11.2.tgz"
-```
-
-**Web**
-
-```sh
-dsh plugin --profile web add "/path/to/ryuu-64-dsh-session-tools-0.11.2.tgz"
-```
-
-DSH `0.2.0-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.5`, `0.3.0-rc.1` (DSH NEXT 2.0.27-next) and `0.3.0-rc.2` also work with 0.11.2. On those five hosts you can also install the published build by replacing the path with `@ryuu-64/dsh-session-tools@0.11.1`.
-
-Use Node.js 24.9.0 or later in the 24.x line for the supported 0.2.2 builds and 24.22.3 or later in the same line for 0.3. See the [compatibility notes](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/compatibility.md) for tested hosts and limits.
+To try a checkout, check [`engines.dsh` on main](https://github.com/Ryuu-64/dsh-session-tools/blob/main/package.json), run `npm pack` in the repository, and replace the versioned package name in the terminal command with the absolute path to the resulting `.tgz` file.
 
 ## Delegate your first task
 
@@ -75,7 +59,7 @@ Turning a switch off blocks new messages in that direction. Work already receive
 
 ## Further reading and feedback
 
-- [Host compatibility (Chinese)](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/compatibility.md) · [Tool and receipt reference (Chinese)](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/tool-reference.md)
+- [Tool and receipt reference (Chinese)](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/tool-reference.md)
 - [Open an issue](https://github.com/Ryuu-64/dsh-session-tools/issues) with your DSH, Node.js, and plugin versions, your installation source, and steps to reproduce the problem. Remove API keys and private session content before posting. QQ discussion group `1129212995`.
 
 [MIT license](https://github.com/Ryuu-64/dsh-session-tools/blob/main/LICENSE)
