@@ -18,25 +18,25 @@ npm 包：[@ryuu-64/dsh-session-tools](https://www.npmjs.com/package/@ryuu-64/ds
 
 ## 安装
 
-**Session Tools 0.11.1** 支持 DSH `0.3.0-rc.1`（DSH NEXT 2.0.27-next）和 `0.3.0-rc.2`，均无需设置版本例外。使用这两个宿主时，请选用 Node.js 24.22.3 或更新的 24 系列版本。
+**Session Tools 0.11.2** 新增支持 DSH `0.2.1-rc.2` 和 `0.2.2-rc.1`，均无需设置版本例外。请使用 0.11.2 安装包，已发布的 0.11.1 未声明支持这两个版本。
 
-从本地源码安装时，在源码目录运行 `npm pack --ignore-scripts`，把下方对应命令里的包名和版本号换成生成的 `.tgz` 文件的完整路径。
+从源码打包时，在源码目录运行 `npm pack --ignore-scripts`。安装时把下方示例路径换成 `.tgz` 文件的完整路径。
 
 **桌面版**
 
 ```sh
-dsh plugin --profile desktop add @ryuu-64/dsh-session-tools@0.11.1
+dsh plugin --profile desktop add "/path/to/ryuu-64-dsh-session-tools-0.11.2.tgz"
 ```
 
 **Web 版**
 
 ```sh
-dsh plugin --profile web add @ryuu-64/dsh-session-tools@0.11.1
+dsh plugin --profile web add "/path/to/ryuu-64-dsh-session-tools-0.11.2.tgz"
 ```
 
-当前分支也支持 DSH `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`。各版本的实测环境和限制见[兼容说明](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/compatibility.md)。
+0.11.2 继续支持 DSH `0.2.0-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.1`（DSH NEXT 2.0.27-next）和 `0.3.0-rc.2`。这五个版本也可以把路径换成 `@ryuu-64/dsh-session-tools@0.11.1` 安装已发布的版本。
 
-使用 DSH 0.2.2-rc.3 或 rc.5 时，请使用 Node.js 24.9.0 或更新的 24 系列。
+上述 DSH 0.2.2 版本请使用 Node.js 24.9.0 或更新的 24 系列版本，0.3 版本请使用 24.22.3 或更新的 24 系列版本。各版本的实测环境和限制见[兼容说明](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/compatibility.md)。
 
 ## 派出第一个任务
 

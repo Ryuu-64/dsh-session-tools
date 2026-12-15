@@ -20,25 +20,25 @@ In the receiving session, open the **Session** sidebar tab to see who created it
 
 ## Install
 
-**Session Tools 0.11.1** supports DSH `0.3.0-rc.1` (DSH NEXT 2.0.27-next) and `0.3.0-rc.2` without a version exemption. Use Node.js 24.22.3 or later in the 24.x line for either host.
+**Session Tools 0.11.2** adds DSH `0.2.1-rc.2` and `0.2.2-rc.1` without a version exemption. For these hosts, use the 0.11.2 tarball. The published 0.11.1 package excludes both versions.
 
-To install a local build, run `npm pack --ignore-scripts` in the source directory and replace the package specifier below with the full path to the resulting `.tgz`.
+To build the tarball, run `npm pack --ignore-scripts` in the source directory. Replace the example path with the full path to your file.
 
 **Desktop**
 
 ```sh
-dsh plugin --profile desktop add @ryuu-64/dsh-session-tools@0.11.1
+dsh plugin --profile desktop add "/path/to/ryuu-64-dsh-session-tools-0.11.2.tgz"
 ```
 
 **Web**
 
 ```sh
-dsh plugin --profile web add @ryuu-64/dsh-session-tools@0.11.1
+dsh plugin --profile web add "/path/to/ryuu-64-dsh-session-tools-0.11.2.tgz"
 ```
 
-This branch also supports DSH `0.2.0-rc.2`, `0.2.2-rc.3` and `0.2.2-rc.5`. See the [compatibility notes](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/compatibility.md) for tested hosts and limits.
+DSH `0.2.0-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.5`, `0.3.0-rc.1` (DSH NEXT 2.0.27-next) and `0.3.0-rc.2` also work with 0.11.2. On those five hosts you can also install the published build by replacing the path with `@ryuu-64/dsh-session-tools@0.11.1`.
 
-Use Node.js 24.9.0 or later in the 24.x line with DSH 0.2.2-rc.3 or rc.5.
+Use Node.js 24.9.0 or later in the 24.x line for the supported 0.2.2 builds and 24.22.3 or later in the same line for 0.3. See the [compatibility notes](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/compatibility.md) for tested hosts and limits.
 
 ## Delegate your first task
 
