@@ -21,6 +21,11 @@ async function mountRemote(t, connection) {
   };
   const plugin = ctx.plugin(CommunicationRemote, {
     permissions,
+    async readMessageStatus(request, signal) {
+      signal.throwIfAborted();
+      reads.push(request);
+      return { status: 'blocked' };
+    },
     async readCreationReceipts(request, signal) {
       signal.throwIfAborted();
       reads.push(request);
@@ -44,6 +49,17 @@ async function mountRemote(t, connection) {
   return { ctx, remote, writes, reads };
 }
 
+test('message status is owner-only, scoped to a single receipt, and cancellable', async t => {
+  const { remote, reads } = await mountRemote(t, {});
+  const pair = { sessionId: 'target', messageId: 'sent' };
+  const owner = { principal: { kind: 'owner' } };
+  const viewer = { principal: { kind: 'share-viewer' } };
+  await assert.rejects(remote(viewer).messageStatus(pair), denied);
+  await assert.rejects(remote(owner, AbortSignal.abort()).messageStatus(pair), { name: 'AbortError' });
+  await assert.rejects(remote(owner).messageStatus({ ...pair, messageId: '' }));
+  assert.deepEqual(await remote(owner).messageStatus(pair), { status: 'blocked' });
+  assert.deepEqual(reads, [pair]);
+});
 const request = { sessionId: 'synthetic', send: false, receive: true, expectedRevision: 0,
   expectedDefaults: { send: true, receive: true } };
 const denied = { code: 'gateway/bad-request' };

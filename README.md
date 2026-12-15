@@ -52,11 +52,17 @@ Then ask, “Send a follow-up to ‘SQLite vs. PostgreSQL’ about backup and re
 
 Include the background, file paths, and expected result in the task. The new session starts with the task text you provide.
 
-For independent checks, ask DSH to start a group, for example, “Run installation, version, and notification checks in three parallel sessions and report their results.” The parent conversation shows a single group with a link and first-turn status for each child. Expand a result preview in the group or open the child to read the full reply.
+For independent checks, ask DSH to “Run installation, version, and notification checks in three parallel sessions and report their results.” The group card counts failed launches, skipped tasks and processing failures. Expand it to check first-turn receipts and open a child to read the full reply. The **Session** tab shows the latest turn status with the first receipt in the tooltip.
+
+In the current source build, both single and grouped tasks inherit the parent's workspace. You can choose another workspace or request ungrouped sessions. Ask the AI to use `askBeforeStart` for suggestions. On hosts with native questions, you can work here, start one task, or start all. Completion notifications are passive by default. Opting into a one-time parent continuation can incur additional model usage.
 
 In the workspace sidebar, children in the same workspace are indented under their parent. The parent stays accessible when the workspace shows only part of its list. Use the arrow at the end of the parent row to expand or collapse the children. To move a child to the top level, drag it to a blue insertion line beside a top-level session. To put it back, drop it on the center of its original parent row or at a blue insertion line beside a sibling. You can also use the child's session menu. The child keeps its creation link in the **Session** tab.
 
-By default, a follow-up to a working session is offered at its next model step. Ask the AI to queue the message if it should start a separate turn after the current one. Any running tool call continues.
+Use the parent menu to expand or collapse all children. Folded rows show the highest-priority status and count. **Archive parent and children…** offers the parent alone or the nested tree. Detached, separately pinned and cross-workspace children stay outside the tree. The original **Archive session** action still archives only its target. Children of an archived intermediate session move up to the nearest visible ancestor in the same workspace.
+
+Request a stop from the parent menu or from an expanded group card for just that batch. This targets active turns. Cancelling a wait or pausing a persistent goal is a separate action.
+
+Messages to busy sessions queue for the next turn by default. Request `steer` to offer a message before the next model step. The card follows the message receipt. Archived targets reject new messages and restoring a target does not retry them.
 
 When DSH has its goal service and round driver enabled, you can ask the AI to give a direct child session a persistent goal with a round limit. The parent can check, edit, pause, resume, or clear a goal it granted. Run these changes from a turn where you are talking directly to the parent. [Goal and receipt details (Chinese)](https://github.com/Ryuu-64/dsh-session-tools/blob/main/docs/tool-reference.md)
 

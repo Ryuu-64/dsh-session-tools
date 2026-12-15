@@ -12,6 +12,7 @@ function fixture({ outcome = 'allowed-once', policy = 'ask', mode = 'workspace-w
   const caller = { id: 'caller', session: { header: { id: 'caller', cwd: '/workspace' } } };
   const target = { id: 'target', session: record, steer(message) { timeline.push('steer'); calls.messages.push(message); } };
   const services = {
+    workspaceRegistry: { archivedSessionIds: [] },
     sandboxPolicy: { resolve: () => ({ mode }) },
     approval: {
       overrideOf: () => policy,
@@ -92,6 +93,24 @@ test('closed target: allowed request rechecks before resume and sends once', asy
   assert.equal(h.calls.resume, 1);
   assert.equal(h.calls.messages.length, 1);
 });
+for (const stage of ['live', 'closed', 'approval', 'resume']) {
+  test(`archive during ${stage}: no write, reopen or approval after archival`, async () => {
+    const archive = state => state.services.workspaceRegistry.archivedSessionIds.push('target');
+    const h = fixture({
+      approve(_, state) { if (stage === 'approval' && state.calls.requests.length === 1) archive(state); return 'allowed-once'; },
+      resume(_, state) { if (stage === 'resume') archive(state); },
+    });
+    if (stage === 'live') h.live = h.target;
+    if (stage === 'live' || stage === 'closed') archive(h);
+    await assert.rejects(h.run(), /archived/);
+    assert.equal(h.calls.messages.length, 0);
+    assert.equal(h.calls.requests.length, ['approval', 'resume'].includes(stage) ? 1 : 0);
+    assert.equal(h.calls.resume, stage === 'resume' ? 1 : 0);
+    h.services.workspaceRegistry.archivedSessionIds.length = 0;
+    await h.run('new message');
+    assert.deepEqual(h.calls.messages.map(msg => msg.content[0].text), ['new message']);
+  });
+}
 test('closed target: explicit full access bypasses prompt and sends once', async () => {
   const h = fixture({ policy: 'never', mode: 'danger-full-access' });
   await h.run();
@@ -139,6 +158,15 @@ test('target opened during approval is reused without resume', async () => {
   await h.run();
   assert.equal(h.calls.resume, 0);
   assert.equal(h.calls.messages.length, 1);
+});
+test('default delivery rechecks for a newly busy target at admission', async () => {
+  const h = fixture({ approve(_, state) { state.target.status = 'running'; return 'allowed-once'; } });
+  const queued = [];
+  h.target.followup = message => queued.push(message);
+  const result = await h.run();
+  assert.equal(result.delivery, 'queue');
+  assert.equal(queued[0].id, result.messageId);
+  assert.equal(h.calls.messages.length, 0);
 });
 test('two approved sends serialize the cold resume and each deliver exactly once', async () => {
   let release;

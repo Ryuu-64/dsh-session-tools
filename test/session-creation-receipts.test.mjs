@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readCreationReceipts } from '../lib/session-creation-receipts.js';
+import { latestTurnStatus } from '../lib/message-receipts.js';
+
+test('a failed second turn changes current state but not the original receipt', async () => {
+  const events = [{ seq: 0, type: 'turn/end', data: { reason: { kind: 'completed' } } }];
+  assert.equal(latestTurnStatus({ events, inheritedEventCount: 1 }), undefined);
+  assert.equal(latestTurnStatus({ events }), 'turnCompleted');
+  events.push({ seq: 1, type: 'turn/start' });
+  assert.equal(latestTurnStatus({ events }), 'unknown');
+  events.push({ seq: 2, type: 'turn/end', data: { reason: { kind: 'error' } } });
+  const result = await readCreationReceipts({ sessionId: 'source', targetIds: ['destination'] }, new AbortController().signal,
+    async () => ({ events: toolPair(0, 'session_create', 'first', { prompt: 'check' }) }),
+    async () => ({ latestStatus: latestTurnStatus({ events }), get: () => ({ messageStatus: 'turnCompleted', turn: 1 }) }));
+  assert.equal(result.rows[0].latestStatus, 'failed');
+  assert.equal(result.rows[0].status, 'turnCompleted');
+});
 
 function toolPair(seq, name, messageId, args, extra = {}) {
   const callId = `call-${seq}`;

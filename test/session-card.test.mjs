@@ -87,7 +87,7 @@ test('a parallel session group exposes inspection only in its independently expa
   });
   const collapsed = render(false);
   assert.match(collapsed, /发布前检查/);
-  assert.match(collapsed, /1 个子会话/);
+  assert.match(collapsed, /已启动 1\/2 · 1 项启动失败/);
   assert.doesNotMatch(collapsed, /调用详情|首轮|安装验证|查看/);
 
   const group = render(true, false);
@@ -98,6 +98,17 @@ test('a parallel session group exposes inspection only in its independently expa
   assert.match(details, /调用详情.*参数.*输出.*调度完成.*查看.*安装验证/s);
   assert.equal((details.match(/class="dsh-session-tools-tool-inspect"/g) ?? []).length, 1);
   assert.doesNotMatch(card.renderGroup(result, { useDisclosure: () => ({ expanded: true }) }), /查看/);
+});
+
+test('collapsed group distinguishes launch failures, cancellation and first-turn failure', async t => {
+  const card = await sessionCard(t);
+  const collapsed = children => card.renderGroup(settled({ parentSessionId: decoy, children }),
+    { useDisclosure: () => ({ expanded: false }) });
+  const first = { title: 'A', sessionId: target, messageStatus: 'failed' };
+  const failed = { title: 'B', error: 'rejected' };
+  const pending = { title: 'C', cancelled: true };
+  assert.match(collapsed([first, failed, pending]), /已启动 1\/3 · 1 项启动失败 · 1 项未启动 · 1 项处理失败/);
+  assert.match(collapsed([failed, pending]), /已启动 0\/2 · 1 项启动失败 · 1 项未启动/);
 });
 
 test('an unsuccessful group preserves its original output under call details', async t => {

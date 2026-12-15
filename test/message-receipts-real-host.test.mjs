@@ -184,7 +184,7 @@ test('real next-step input and followup can share a turn without stealing anothe
   assert.equal(projected.messages[extra.id].admitted, true);
 });
 
-test('session_send defaults to steering and explicit queue starts a separate turn', { timeout: 15000 }, async t => {
+test('session_send queues by default while busy and explicit steer still joins the active turn', { timeout: 15000 }, async t => {
   const reasons = [];
   const h = await receiptHost(t, { onApproval: ({ reason }) => { reasons.push(reason); return 'allowed-once'; } });
   const caller = await h.holdCaller();
@@ -199,11 +199,11 @@ test('session_send defaults to steering and explicit queue starts a separate tur
   target.agent.followup(user('start work'));
   await entered.promise;
   const start = target.agent.session.snapshotEvents().find(e => e.type === 'turn/start');
-  const queued = await send(h, caller.exec, { delivery: 'queue', message: 'Work next turn', wait: false });
+  const queued = await send(h, caller.exec, { message: 'Work next turn', wait: false });
   assert.equal(queued.delivery, 'queue');
   assert.equal(target.agent.inbox.nextTurn[0].id, queued.messageId);
 
-  const receipt = await send(h, caller.exec, { wait: false });
+  const receipt = await send(h, caller.exec, { delivery: 'steer', wait: false });
   assert.equal(receipt.delivery, 'steer');
   assert.equal(receipt.messageStatus, 'queued');
   assert.equal(target.agent.inbox.nextStep[0].id, receipt.messageId);

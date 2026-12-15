@@ -75,6 +75,29 @@ test('group launches normal child sessions with exact receipts that replay after
   for (const target of targets) assert.equal(host.ctx.agents.get(target.sessionId), undefined);
 });
 
+test('single and grouped sessions share parent membership by default with an explicit ungrouped override', async t => {
+  const host = await receiptHost(t);
+  const parent = await host.holdCaller();
+  const workspace = await host.ctx.workspaceRegistry.create(host.root, 'Review');
+  await workspace.attachSession(parent.caller.agent.id);
+  for (const [name, input] of [['session_create', args.tasks[0]], ['session_create_group', args]]) {
+    const tool = host.ctx.tools.get(name);
+    await assert.rejects(tool.execute({ ...input, ungrouped: true, workspacePath: host.root }, parent.exec), /mutually exclusive/);
+    for (const ungrouped of [undefined, true]) {
+      for (const _ of input.tasks ?? [input]) host.model.text('done');
+      const result = await tool.execute(ungrouped ? { ...input, ungrouped } : input, parent.exec);
+      for (const { sessionId } of result.children ?? [result]) {
+        assert.equal(workspace.sessionIds.includes(sessionId), !ungrouped);
+        const child = host.ctx.agents.get(sessionId);
+        assert.equal(child.session.header.parentSession, parent.caller.agent.id);
+        await child.whenIdle();
+      }
+    }
+  }
+  parent.release();
+  await parent.caller.agent.whenIdle();
+});
+
 test('rejecting the group approval launches no children', { timeout: 15000 }, async t => {
   const host = await receiptHost(t, { onApproval: () => 'rejected' });
   const parent = await host.holdCaller();

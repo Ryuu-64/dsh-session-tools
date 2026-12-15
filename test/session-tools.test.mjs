@@ -330,6 +330,24 @@ test("session_send queues a message whose id the wait can match", async () => {
   assert.equal(result.waited, true);
 });
 
+test("direct parent filtering disambiguates names and remains bound to the cursor", async () => {
+  const records = ["p", "q", "p", "child-0"].map((parentSession, i) => ({
+    header: { id: "child-" + i, parentSession, cwd: "E:\\test", createdAt: i },
+  }));
+  const { list_sessions: tool } = build({ query: { listSessions: async () => records, readSession: async () => ({ events: [] }), readTitle: async () => ({ title: "Same" }) } });
+  const exec = execFor("list_sessions");
+  const first = await tool.execute({ parentSessionId: "p", limit: 1 }, exec);
+  assert.equal(first.matchedTotal, 2);
+  const cursor = first.nextCursor;
+  assert.ok(cursor);
+  await assert.rejects(tool.execute({ cursor, parentSessionId: "q" }, exec), /cursor parentSessionId/);
+  const last = await tool.execute({ cursor }, exec);
+  assert.deepEqual([...first.sessions, ...last.sessions].map(x => x.sessionId).sort(), ["child-0", "child-2"]);
+  assert.equal(last.sessions[0].parentSessionId, "p");
+  assert.match(tool.output.render({}, last)[0].text, /parentSessionId=p/);
+  await assert.rejects(tool.execute({ parentSessionId: "   " }, exec), /parentSessionId/);
+});
+
 test("list_sessions marks archived sessions and reports state", async () => {
   const registered = [];
   const registry = { resolveByPath: async () => undefined, list: () => [], archivedSessionIds: ["archived-one"] };

@@ -9,10 +9,10 @@ test('send and wait rows name the actual target and keep navigation separate fro
   const h = await clientRc2(t, { ids: [a, b] });
   await h.mountWorkspace();
   const row = key => h.ctx.slots.entriesOfSlot('tool.call.toolview').find(entry => entry.options.key === key);
-  const render = (key, block, archived = false) => {
+  const render = (key, block, archived = false, observed) => {
     const entry = row(key);
     const titles = { [a]: '报价审核', [b]: '发布检查' };
-    const useTarget = id => ({ session: titles[id] ? { title: titles[id] } : undefined, archived });
+    const useTarget = id => ({ session: titles[id] ? { title: titles[id] } : undefined, archived, observed });
     const element = entry.component({ block, useDisclosure: () => ({ expanded: false }) });
     return element.type({ ...element.props, useTarget }).props;
   };
@@ -36,7 +36,7 @@ test('send and wait rows name the actual target and keep navigation separate fro
   assert.equal(sendError.summary.props.children, '发布检查');
 
   for (const [key, id, state, status, title] of [
-    ['session_send', a, 'delivered', '已发送消息', '报价审核'],
+    ['session_send', a, 'delivered', '已提交消息', '报价审核'],
     ['session_wait', b, 'turnCompleted', '会话已处理消息', '发布检查'],
   ]) {
     const header = render(key, { ...receipt(id, state), call: { argsRaw: '{"sessionId":"other"}' } });
@@ -52,6 +52,12 @@ test('send and wait rows name the actual target and keep navigation separate fro
   }
   assert.equal(h.ctx.sessions.retainInfo(a).getSnapshot().referenceCount, 0);
   assert.equal(render('session_send', receipt(a, 'queued')).heading, '已排队');
+  assert.match(render('session_send', receipt(a, 'queued', { delivery: 'queue' })).heading, /排到下一轮/);
+  assert.match(render('session_send', receipt(a, 'queued', { delivery: 'steer' })).heading, /下一步前插入/);
+  assert.equal(render('session_send', receipt(a, 'delivered'), true, 'blocked').heading, '目标会话已阻止处理');
+  assert.equal(render('session_send', receipt(a, 'queued'), false, 'turnCompleted').heading, '会话已处理消息');
+  assert.equal(render('session_send', receipt(a, 'turnCompleted'), true, 'blocked').heading, '会话已处理消息');
+  assert.match(render('session_send', receipt(a, 'blocked', { waited: true })).heading, /阻止处理/);
   assert.equal(render('session_wait', receipt(a, 'failed')).heading, '目标会话处理失败');
   assert.equal(render('session_wait', receipt(undefined, 'turnCompleted')).summary, undefined);
   assert.match(render('session_wait', receipt(b, 'delivered', { waitStatus: 'timedOut' })).detail, /等待超时/);
@@ -116,7 +122,7 @@ test('one send-and-wait renders its saved heading and steps, while separate call
   assert.deepEqual(Array.from(stepText(timeout.detail)), ['已排队', '等待超时']);
   const send = render('session_send', { kind: 'tool-result', meta: { ...meta, messageStatus: 'delivered' } });
   const wait = render('session_wait', { kind: 'tool-result', meta: { ...meta, waitStatus: 'completed' } });
-  assert.equal(send.heading, '已发送消息');
+  assert.equal(send.heading, '已提交消息');
   assert.equal(wait.heading, '会话已处理消息');
   assert.equal(send.detail, undefined);
   assert.equal(wait.detail, undefined);
